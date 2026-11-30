@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ozon Seller Analytics</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:#17233c;font-family:Arial,sans-serif}
+header{background:#fff;padding:18px 24px;border-bottom:1px solid #e5eaf2;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:21px;font-weight:800;color:#1769d2}
+.logo span{color:#f07835}
+.layout{display:flex;min-height:calc(100vh - 65px)}
+aside{width:230px;background:#fff;padding:20px 12px;border-right:1px solid #e5eaf2;flex-shrink:0}
+nav button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:13px 14px;border-radius:9px;margin:3px 0;color:#526078;font-size:14px;cursor:pointer}
+nav button.active,nav button:hover{background:#eaf2ff;color:#1769d2;font-weight:bold}
+main{padding:26px;width:100%;max-width:1450px;margin:auto}
+h1{font-size:25px;margin:0 0 8px}
+.sub{color:#7b879a;font-size:13px;margin-bottom:22px}
+.demo{background:#fff5e8;color:#a35b14;padding:10px 13px;border-radius:8px;font-size:12px;margin-bottom:20px}
+.toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+select{padding:10px;border:1px solid #dce3ed;border-radius:8px;background:white;color:#334}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:#fff;border:1px solid #e8edf4;border-radius:12px;padding:18px;box-shadow:0 2px 8px #1c31500a}
+.metric-label{font-size:13px;color:#77849a}
+.metric{font-size:25px;font-weight:750;margin:12px 0 7px}
+.change{font-size:12px;color:#159568}
+.section{margin-top:22px}
+.section h2{font-size:17px;margin:0 0 14px}
+.columns{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.chart{height:190px;display:flex;align-items:end;gap:9px;padding:12px 4px 0;border-bottom:1px solid #e8edf4}
+.bar-wrap{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px}
+.bar{width:70%;max-width:38px;background:linear-gradient(180deg,#4b9af5,#1769d2);border-radius:5px 5px 0 0}
+.bar-label{font-size:10px;color:#8390a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:13px 9px;border-bottom:1px solid #edf0f5;white-space:nowrap}
+th{color:#8490a2;font-weight:500}
+.good{color:#159568}.bad{color:#d65b54}
+.page{display:none}.page.active{display:block}
+.note{font-size:12px;color:#8994a5;margin-top:12px}
+@media(max-width:850px){.layout{display:block}aside{width:100%;padding:8px;border-right:0;border-bottom:1px solid #e5eaf2}nav{display:flex;overflow-x:auto}nav button{white-space:nowrap;width:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}main{padding:16px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:20px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">OZON <span>SELLER</span> ANALYTICS</div>
+<div style="font-size:12px;color:#78869b">Личный кабинет продавца</div>
+</header>
+<div class="layout">
+<aside>
+<nav id="menu">
+<button class="active" data-page="home">⌂ Главная</button>
+<button data-page="sales">▤ Продажи</button>
+<button data-page="traffic">◉ Трафик и конверсии</button>
+<button data-page="search">⌕ Поисковые запросы</button>
+<button data-page="positions">↗ Позиции карточек</button>
+<button data-page="ads">▣ Реклама</button>
+<button data-page="finance">₽ Финансы</button>
+<button data-page="products">▦ Товары и SKU</button>
+<button data-page="stock">▤ Остатки и склад</button>
+<button data-page="ai">✦ AI-аналитик</button>
+<button data-page="settings">⚙ Настройки</button>
+</nav>
+</aside>
+<main>
+<div class="demo">⚠ ДЕМО-РЕЖИМ: показатели тестовые. Реальные данные появятся после подключения Ozon Seller API.</div>
+<div class="toolbar">
+<div><h1 id="pageTitle">Главная панель</h1><div class="sub">Аналитика вашего магазина Ozon</div></div>
+<select id="period"><option>Последние 7 дней</option><option>Последние 30 дней</option><option>Текущий месяц</option></select>
+</div>
+
+<section class="page active" id="home">
+<div class="grid">
+<div class="card"><div class="metric-label">Выручка</div><div class="metric">₽ 486 250</div><div class="change">↑ 12,4% к прошлому периоду</div></div>
+<div class="card"><div class="metric-label">Заказы</div><div class="metric">328</div><div class="change">↑ 8,2% к прошлому периоду</div></div>
+<div class="card"><div class="metric-label">Просмотры карточек</div><div class="metric">24 680</div><div class="change">↑ 15,1% к прошлому периоду</div></div>
+<div class="card"><div class="metric-label">Добавления в корзину</div><div class="metric">2 146</div><div class="change">↑ 6,8% к прошлому периоду</div></div>
+<div class="card"><div class="metric-label">Рекламные расходы</div><div class="metric">₽ 38 400</div><div class="metric-label">Демо-показатель</div></div>
+<div class="card"><div class="metric-label">Средний чек</div><div class="metric">₽ 1 482</div><div class="metric-label">Демо-показатель</div></div>
+<div class="card"><div class="metric-label">Конверсия в заказ</div><div class="metric">1,33%</div><div class="metric-label">Демо-показатель</div></div>
+<div class="card"><div class="metric-label">Прибыль</div><div class="metric">₽ 112 600</div><div class="metric-label">Условный расчёт</div></div>
+</div>
+<div class="section columns">
+<div class="card"><h2>Динамика продаж</h2><div class="chart">
+<div class="bar-wrap"><div class="bar" style="height:40%"></div><span class="bar-label">Пн</span></div>
+<div class="bar-wrap"><div class="bar" style="height:65%"></div><span class="bar-label">Вт</span></div>
+<div class="bar-wrap"><div class="bar" style="height:52%"></div><span class="bar-label">Ср</span></div>
+<div class="bar-wrap"><div class="bar" style="height:85%"></div><span class="bar-label">Чт</span></div>
+<div class="bar-wrap"><div class="bar" style="height:70%"></div><span class="bar-label">Пт</span></div>
+<div class="bar-wrap"><div class="bar" style="height:95%"></div><span class="bar-label">Сб</span></div>
+<div class="bar-wrap"><div class="bar" style="height:60%"></div><span class="bar-label">Вс</span></div>
+</div></div>
+<div class="card"><h2>Сводка магазина</h2>
+<p>Заказы: <b>328</b></p><p>Возвраты: <b>12</b></p><p>Отмены: <b>8</b></p><p>Расходы на рекламу: <b>₽ 38 400</b></p>
+<div class="note">Все значения демонстрационные.</div></div>
+</div>
+</section>
+
+<section class="page" id="sales"><div class="card"><h2>Аналитика продаж</h2><div class="grid"><div><div class="metric">328</div>Заказы</div><div><div class="metric">₽486 250</div>Выручка</div><div><div class="metric">12</div>Возвраты</div><div><div class="metric">8</div>Отмены</div></div><p class="note">Здесь появятся динамика заказов, выручки и средний чек по дням.</p></div></section>
+
+<section class="page" id="traffic"><div class="card"><h2>Трафик и конверсии</h2><table><tr><th>Показатель</th><th>Значение</th></tr><tr><td>Просмотры карточек</td><td>24 680</td></tr><tr><td>Добавления в корзину</td><td>2 146</td></tr><tr><td>Заказы</td><td>328</td></tr><tr><td>Конверсия в заказ</td><td>1,33%</td></tr></table></div></section>
+
+<section class="page" id="search"><div class="card"><h2>Поисковые запросы</h2><table><tr><th>Запрос</th><th>Показы</th><th>Заказы</th></tr><tr><td>товар для дома</td><td>8 420</td><td>42</td></tr><tr><td>аксессуары</td><td>5 180</td><td>28</td></tr><tr><td>товары для дачи</td><td>3 620</td><td>19</td></tr></table><p class="note">В реальной версии данные будут загружаться из доступных методов аналитики Ozon.</p></div></section>
+
+<section class="page" id="positions"><div class="card"><h2>Позиции карточек</h2><table><tr><th>Товар</th><th>Ключевой запрос</th><th>Позиция</th></tr><tr><td>Товар №1</td><td>товар для дома</td><td>12</td></tr><tr><td>Товар №2</td><td>аксессуары</td><td>24</td></tr></table><p class="note">Демонстрационные позиции. Для реального мониторинга потребуется отдельный источник проверки поисковой выдачи.</p></div></section>
+
+<section class="page" id="ads"><div class="card"><h2>Рекламная аналитика</h2><div class="grid"><div><div class="metric">₽38 400</div>Расходы</div><div><div class="metric">12 480</div>Показы</div><div><div class="metric">864</div>Клики</div><div><div class="metric">3,2%</div>CTR</div></div><p class="note">Планируем детализацию расходов по кампаниям, товарам, CPC, CPM, ДРР и ROAS.</p></div></section>
+
+<section class="page" id="finance"><div class="card"><h2>Финансовый отчёт</h2><table><tr><td>Выручка</td><td>₽ 486 250</td></tr><tr><td>Комиссии</td><td>₽ 58 350</td></tr><tr><td>Логистика</td><td>₽ 24 600</td></tr><tr><td>Реклама</td><td>₽ 38 400</td></tr><tr><td>Себестоимость</td><td>₽ 252 300</td></tr><tr><th>Условная прибыль</th><th>₽ 112 600</th></tr></table><p class="note">Финансовые суммы демонстрационные. Расчёт будет уточняться по отчётам Ozon и себестоимости товаров.</p></div></section>
+
+<section class="page" id="products"><div class="card"><h2>Товары и SKU</h2><table><tr><th>Артикул</th><th>Товар</th><th>Заказы</th><th>Выручка</th></tr><tr><td>SKU-001</td><td>Товар №1</td><td>126</td><td>₽186 000</td></tr><tr><td>SKU-002</td><td>Товар №2</td><td>98</td><td>₽142 500</td></tr><tr><td>SKU-003</td><td>Товар №3</td><td>54</td><td>₽89 750</td></tr></table></div></section>
+
+<section class="page" id="stock"><div class="card"><h2>Остатки и склад</h2><table><tr><th>Товар</th><th>Остаток</th><th>Статус</th></tr><tr><td>Товар №1</td><td>145</td><td class="good">Достаточно</td></tr><tr><td>Товар №2</td><td>18</td><td class="bad">Низкий остаток</td></tr><tr><td>Товар №3</td><td>76</td><td class="good">Достаточно</td></tr></table></div></section>
+
+<section class="page" id="ai"><div class="card"><h2>✦ AI-аналитик</h2><p>В будущем AI-аналитик сможет находить товары с падающими продажами, выявлять лишние рекламные расходы и прогнозировать остатки.</p><p class="note">Для работы AI-аналитика подключим модель и реальные данные магазина.</p></div></section>
+
+<section class="page" id="settings"><div class="card"><h2>Настройки</h2><p>Подключение Ozon Seller API</p><p>Управление магазинами</p><p>Профиль пользователя</p><p>Тариф и подписка</p><p class="note">Ключи API будем хранить только на сервере, не в браузере.</p></div></section>
+</main>
+</div>
+<script>
+const titles={home:"Главная панель",sales:"Продажи",traffic:"Трафик и конверсии",search:"Поисковые запросы",positions:"Позиции карточек",ads:"Рекламная аналитика",finance:"Финансы",products:"Товары и SKU",stock:"Остатки и склад",ai:"AI-аналитик",settings:"Настройки"};
+document.querySelectorAll("#menu button").forEach(button=>{
+button.addEventListener("click",()=>{
+document.querySelectorAll("#menu button").forEach(b=>b.classList.remove("active"));
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+button.classList.add("active");
+document.getElementById(button.dataset.page).classList.add("active");
+document.getElementById("pageTitle").textContent=titles[button.dataset.page];
+});
+});
+</script>
+</body>
+</html>
