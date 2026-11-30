@@ -1,0 +1,17 @@
+{
+  "name": "ozon-seller-analytics",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ozon-seller-analytics-db",
+      "database_id": "eebd5801-71e3-4358-9818-15eb55d6c5cf"
+    }
+  ]
+}
