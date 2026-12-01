@@ -862,6 +862,6 @@ if (url.pathname === "/api/ozon/finance-types-sync") {
         }, { status: 500 });
       }
     }
-    env.ASSETS.fetch(request);
+    return env.ASSETS.fetch(request);
   }
 };
