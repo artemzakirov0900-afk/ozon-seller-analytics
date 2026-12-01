@@ -401,6 +401,113 @@ export default {
         }, { status: 500 });
       }
     }
+        if (url.pathname === "/api/ozon/sales-sync") {
+      try {
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS ozon_sales_analytics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            shop_key TEXT NOT NULL,
+            report_date TEXT NOT NULL,
+            sku TEXT NOT NULL,
+            sku_name TEXT,
+            revenue REAL DEFAULT 0,
+            ordered_units REAL DEFAULT 0,
+            synced_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(shop_key, report_date, sku)
+          )
+        `).run();
+
+        const today = new Date();
+        const dateTo = today.toISOString().slice(0, 10);
+        const start = new Date(today);
+        start.setUTCDate(start.getUTCDate() - 29);
+        const dateFrom = start.toISOString().slice(0, 10);
+
+        const response = await fetch(
+          "https://api-seller.ozon.ru/v1/analytics/data",
+          {
+            method: "POST",
+            headers: {
+              "Client-Id": env.OZON_CLIENT_ID,
+              "Api-Key": env.OZON_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              date_from: dateFrom,
+              date_to: dateTo,
+              metrics: ["revenue", "ordered_units"],
+              dimension: ["day", "sku"],
+              filters: [],
+              limit: 1000,
+              offset: 0
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            error: "Ozon sales request failed",
+            status: response.status
+          }, { status: 502 });
+        }
+
+        const items = data.result?.data || [];
+        const statements = [];
+
+        for (const item of items) {
+          const dimensions = item.dimensions || [];
+          const metrics = item.metrics || [];
+          const reportDate = dimensions[0]?.id || "";
+          const sku = String(dimensions[1]?.id || "");
+          const skuName = dimensions[1]?.name || "";
+
+          if (!reportDate || !sku) continue;
+
+          statements.push(
+            env.DB.prepare(`
+              INSERT INTO ozon_sales_analytics
+              (shop_key, report_date, sku, sku_name,
+               revenue, ordered_units, synced_at)
+              VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+              ON CONFLICT(shop_key, report_date, sku)
+              DO UPDATE SET
+                sku_name = excluded.sku_name,
+                revenue = excluded.revenue,
+                ordered_units = excluded.ordered_units,
+                synced_at = CURRENT_TIMESTAMP
+            `).bind(
+              env.OZON_CLIENT_ID,
+              reportDate,
+              sku,
+              skuName,
+              Number(metrics[0] || 0),
+              Number(metrics[1] || 0)
+            )
+          );
+        }
+
+        for (let i = 0; i < statements.length; i += 50) {
+          await env.DB.batch(statements.slice(i, i + 50));
+        }
+
+        return Response.json({
+          ok: true,
+          date_from: dateFrom,
+          date_to: dateTo,
+          rows_received: items.length,
+          rows_saved: statements.length
+        });
+
+      } catch {
+        return Response.json({
+          ok: false,
+          error: "Sales synchronization failed"
+        }, { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
