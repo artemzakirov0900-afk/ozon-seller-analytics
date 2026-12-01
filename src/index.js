@@ -184,7 +184,111 @@ export default {
         }, { status: 500 });
       }
     }
+    if (url.pathname === "/api/ozon/product-details-sync") {
+      try {
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS ozon_product_details (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            shop_key TEXT NOT NULL,
+            product_id TEXT NOT NULL,
+            offer_id TEXT,
+            name TEXT,
+            price TEXT,
+            old_price TEXT,
+            currency_code TEXT,
+            sku TEXT,
+            synced_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(shop_key, product_id)
+          )
+        `).run();
 
+        const products = await env.DB.prepare(`
+          SELECT product_id
+          FROM ozon_products
+          WHERE shop_key = ?
+        `).bind(env.OZON_CLIENT_ID).all();
+
+        const productIds = (products.results || [])
+          .map(p => Number(p.product_id))
+          .filter(id => Number.isSafeInteger(id) && id > 0);
+
+        if (!productIds.length) {
+          return Response.json({
+            ok: false,
+            error: "No products found"
+          });
+        }
+
+        const response = await fetch(
+          "https://api-seller.ozon.ru/v3/product/info/list",
+          {
+            method: "POST",
+            headers: {
+              "Client-Id": env.OZON_CLIENT_ID,
+              "Api-Key": env.OZON_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              product_id: productIds
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            error: "Ozon product details request failed",
+            status: response.status
+          }, { status: 502 });
+        }
+
+        const items = data.items || [];
+        const statements = items.map(item =>
+          env.DB.prepare(`
+            INSERT INTO ozon_product_details
+            (shop_key, product_id, offer_id, name, price,
+             old_price, currency_code, sku, synced_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(shop_key, product_id)
+            DO UPDATE SET
+              offer_id = excluded.offer_id,
+              name = excluded.name,
+              price = excluded.price,
+              old_price = excluded.old_price,
+              currency_code = excluded.currency_code,
+              sku = excluded.sku,
+              synced_at = CURRENT_TIMESTAMP
+          `).bind(
+            env.OZON_CLIENT_ID,
+            String(item.id),
+            item.offer_id || "",
+            item.name || "",
+            item.price || "",
+            item.old_price || "",
+            item.currency_code || "RUB",
+            String(item.sku || "")
+          )
+        );
+
+        for (let i = 0; i < statements.length; i += 50) {
+          await env.DB.batch(statements.slice(i, i + 50));
+        }
+
+        return Response.json({
+          ok: true,
+          fetched_count: items.length,
+          saved_count: items.length
+        });
+
+      } catch {
+        return Response.json({
+          ok: false,
+          error: "Product details synchronization failed"
+        }, { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
