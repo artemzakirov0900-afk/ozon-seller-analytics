@@ -508,6 +508,56 @@ export default {
         }, { status: 500 });
       }
     }
+       if (url.pathname === "/api/ozon/finance-check") {
+      try {
+        const financeDate = "2026-11-30";
+
+        const response = await fetch(
+          "https://api-seller.ozon.ru/v1/finance/accrual/by-day",
+          {
+            method: "POST",
+            headers: {
+              "Client-Id": env.OZON_CLIENT_ID,
+              "Api-Key": env.OZON_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              date: financeDate,
+              last_id: ""
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            status: response.status,
+            error: "Ozon finance request failed"
+          }, { status: 502 });
+        }
+
+        const accruals = data.accruals || [];
+
+        return Response.json({
+          ok: true,
+          date: financeDate,
+          response_fields: Object.keys(data),
+          accruals_count: accruals.length,
+          first_accrual_fields: accruals.length
+            ? Object.keys(accruals[0])
+            : [],
+          next_page_available: Boolean(data.last_id)
+        });
+
+      } catch {
+        return Response.json({
+          ok: false,
+          error: "Finance check failed"
+        }, { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
