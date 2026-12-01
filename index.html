@@ -58,6 +58,7 @@ th{color:#8490a2;font-weight:500}
 <button data-page="positions">↗ Позиции карточек</button>
 <button data-page="ads">▣ Реклама</button>
 <button data-page="finance">₽ Финансы</button>
+<button data-page="profit">₽ Прибыль по товарам</button>
 <button data-page="products">▦ Товары и SKU</button>
 <button data-page="stock">▤ Остатки и склад</button>
 <button data-page="ai">✦ AI-аналитик</button>
@@ -109,7 +110,13 @@ th{color:#8490a2;font-weight:500}
 <section class="page" id="ads"><div class="card"><h2>Рекламная аналитика</h2><div class="grid"><div><div class="metric">₽38 400</div>Расходы</div><div><div class="metric">12 480</div>Показы</div><div><div class="metric">864</div>Клики</div><div><div class="metric">3,2%</div>CTR</div></div><p class="note">Планируем детализацию расходов по кампаниям, товарам, CPC, CPM, ДРР и ROAS.</p></div></section>
 
 <section class="page" id="finance"><div class="card"><h2>Финансовый отчёт</h2><table><tr><td>Выручка</td><td>₽ 486 250</td></tr><tr><td>Комиссии</td><td>₽ 58 350</td></tr><tr><td>Логистика</td><td>₽ 24 600</td></tr><tr><td>Реклама</td><td>₽ 38 400</td></tr><tr><td>Себестоимость</td><td>₽ 252 300</td></tr><tr><th>Условная прибыль</th><th>₽ 112 600</th></tr></table><p class="note">Финансовые суммы демонстрационные. Расчёт будет уточняться по отчётам Ozon и себестоимости товаров.</p></div></section>
+</section>
 
+<section class="page" id="profit">
+  ... новый код ...
+</section>
+
+<section class="page" id="products">
 <section class="page" id="products"><div class="card"><h2>Товары и SKU</h2><table><tr><th>Артикул</th><th>Товар</th><th>Заказы</th><th>Выручка</th></tr><tr><td>SKU-001</td><td>Товар №1</td><td>126</td><td>₽186 000</td></tr><tr><td>SKU-002</td><td>Товар №2</td><td>98</td><td>₽142 500</td></tr><tr><td>SKU-003</td><td>Товар №3</td><td>54</td><td>₽89 750</td></tr></table></div></section>
 
 <section class="page" id="stock"><div class="card"><h2>Остатки и склад</h2><table><tr><th>Товар</th><th>Остаток</th><th>Статус</th></tr><tr><td>Товар №1</td><td>145</td><td class="good">Достаточно</td></tr><tr><td>Товар №2</td><td>18</td><td class="bad">Низкий остаток</td></tr><tr><td>Товар №3</td><td>76</td><td class="good">Достаточно</td></tr></table></div></section>
@@ -130,6 +137,63 @@ document.getElementById(button.dataset.page).classList.add("active");
 document.getElementById("pageTitle").textContent=titles[button.dataset.page];
 });
 });
+const profitButton = document.querySelector('[data-page="profit"]');
+
+async function loadProfit() {
+  const status = document.getElementById("profitStatus");
+  const tbody = document.querySelector("#profitTable tbody");
+
+  status.textContent = "Загружаем данные...";
+  tbody.innerHTML = "";
+
+  try {
+    const response = await fetch("/api/profit/products");
+    const data = await response.json();
+
+    if (!data.ok) {
+      throw new Error(data.error || "Не удалось загрузить данные");
+    }
+
+    let totalResult = 0;
+
+    data.products.forEach(product => {
+      totalResult += Number(product.result_after_cost || 0);
+
+      const row = document.createElement("tr");
+      const values = [
+        product.product_name,
+        product.sku,
+        product.units,
+        Number(product.sale_price).toLocaleString("ru-RU") + " ₽",
+        Number(product.commission).toLocaleString("ru-RU") + " ₽",
+        Number(product.delivery).toLocaleString("ru-RU") + " ₽",
+        Number(product.total_cost).toLocaleString("ru-RU") + " ₽",
+        Number(product.result_after_cost).toLocaleString("ru-RU") + " ₽"
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Товаров: " + data.count +
+      " | Результат после себестоимости: " +
+      totalResult.toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " ₽";
+
+  } catch (error) {
+    status.textContent = "Ошибка загрузки: " + error.message;
+  }
+}
+
+profitButton.addEventListener("click", loadProfit);
 </script>
 </body>
 </html>
