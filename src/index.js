@@ -12,9 +12,6 @@ export default {
     }
     if (url.pathname === "/api/profit/products") {
       try {
-        
-    if (url.pathname === "/api/profit/products") {
-      try {
         const period = url.searchParams.get("period") || "30";
 
         const today = new Date();
