@@ -289,6 +289,118 @@ export default {
         }, { status: 500 });
       }
     }
+       if (url.pathname === "/api/ozon/stocks-sync") {
+      try {
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS ozon_product_stocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            shop_key TEXT NOT NULL,
+            product_id TEXT NOT NULL,
+            offer_id TEXT,
+            warehouse_name TEXT,
+            warehouse_type TEXT,
+            present INTEGER DEFAULT 0,
+            reserved INTEGER DEFAULT 0,
+            synced_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(shop_key, product_id, warehouse_name, warehouse_type)
+          )
+        `).run();
+
+        const products = await env.DB.prepare(`
+          SELECT product_id, offer_id
+          FROM ozon_products
+          WHERE shop_key = ?
+        `).bind(env.OZON_CLIENT_ID).all();
+
+        const productIds = (products.results || [])
+          .map(p => Number(p.product_id))
+          .filter(id => Number.isSafeInteger(id) && id > 0);
+
+        if (!productIds.length) {
+          return Response.json({
+            ok: false,
+            error: "No products found"
+          });
+        }
+
+        const response = await fetch(
+          "https://api-seller.ozon.ru/v4/product/info/stocks",
+          {
+            method: "POST",
+            headers: {
+              "Client-Id": env.OZON_CLIENT_ID,
+              "Api-Key": env.OZON_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              filter: {
+                product_id: productIds,
+                visibility: "ALL"
+              },
+              limit: 1000
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            error: "Ozon stocks request failed",
+            status: response.status
+          }, { status: 502 });
+        }
+
+        const items = data.items || data.result?.items || [];
+        const statements = [];
+
+        for (const item of items) {
+          const stocks = item.stocks || [];
+
+          for (const stock of stocks) {
+            statements.push(
+              env.DB.prepare(`
+                INSERT INTO ozon_product_stocks
+                (shop_key, product_id, offer_id, warehouse_name,
+                 warehouse_type, present, reserved, synced_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(shop_key, product_id, warehouse_name, warehouse_type)
+                DO UPDATE SET
+                  offer_id = excluded.offer_id,
+                  present = excluded.present,
+                  reserved = excluded.reserved,
+                  synced_at = CURRENT_TIMESTAMP
+              `).bind(
+                env.OZON_CLIENT_ID,
+                String(item.product_id || item.id || ""),
+                item.offer_id || "",
+                stock.warehouse_name || stock.warehouse_id || "Не указан",
+                stock.type || stock.warehouse_type || "Не указан",
+                Number(stock.present || 0),
+                Number(stock.reserved || 0)
+              )
+            );
+          }
+        }
+
+        for (let i = 0; i < statements.length; i += 50) {
+          await env.DB.batch(statements.slice(i, i + 50));
+        }
+
+        return Response.json({
+          ok: true,
+          products_received: items.length,
+          stock_rows_saved: statements.length
+        });
+
+      } catch {
+        return Response.json({
+          ok: false,
+          error: "Stocks synchronization failed"
+        }, { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
