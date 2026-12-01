@@ -661,6 +661,46 @@ export default {
         }, { status: 500 });
       }
     }
+    
+    if (url.pathname === "/api/ozon/finance-types") {
+      try {
+        const response = await fetch(
+          "https://api-seller.ozon.ru/v1/finance/accrual/types",
+          {
+            method: "POST",
+            headers: {
+              "Client-Id": env.OZON_CLIENT_ID,
+              "Api-Key": env.OZON_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({})
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            status: response.status,
+            error: data
+          }, { status: 502 });
+        }
+
+        return Response.json({
+          ok: true,
+          count: (data.accrual_types || []).length,
+          accrual_types: data.accrual_types || []
+        });
+
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: "Finance types request failed"
+        }, { status: 500 });
+      }
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
