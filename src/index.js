@@ -10,7 +10,56 @@ export default {
         database: Boolean(env.DB)
       });
     }
+    if (url.pathname === "/api/profit/products") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT
+            f.sku,
+            COALESCE(
+              (SELECT MAX(s.sku_name)
+               FROM Ozon_sales_analytics s
+               WHERE s.shop_key = f.shop_key
+                 AND s.sku = f.sku),
+              'Название не найдено'
+            ) AS product_name,
+            SUM(f.quantity) AS units,
+            ROUND(SUM(COALESCE(f.sale_price, 0)), 2) AS sale_price,
+            ROUND(SUM(COALESCE(f.sale_commission, 0)), 2) AS commission,
+            ROUND(SUM(COALESCE(f.bonus, 0)), 2) AS bonus,
+            ROUND(SUM(COALESCE(f.coinvestment, 0)), 2) AS coinvestment,
+            ROUND(SUM(COALESCE(f.delivery_total, 0)), 2) AS delivery,
+            c.cost_price AS unit_cost,
+            ROUND(SUM(f.quantity) * c.cost_price, 2) AS total_cost,
+            ROUND(
+              SUM(
+                COALESCE(f.sale_price, 0) +
+                COALESCE(f.sale_commission, 0) +
+                COALESCE(f.bonus, 0) +
+                COALESCE(f.coinvestment, 0) +
+                COALESCE(f.delivery_total, 0)
+              ) - SUM(f.quantity) * c.cost_price,
+              2
+            ) AS result_after_cost
+          FROM ozon_finance_details f
+          JOIN product_costs c
+            ON c.shop_key = f.shop_key
+            AND c.sku = f.sku
+          GROUP BY f.shop_key, f.sku, c.cost_price
+          ORDER BY f.sku
+        `).all();
 
+        return Response.json({
+          ok: true,
+          count: result.results.length,
+          products: result.results
+        });
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: error.message
+        }, { status: 500 });
+      }
+    }
     if (url.pathname === "/api/db-check") {
       try {
         const result = await env.DB
