@@ -12,6 +12,32 @@ export default {
     }
     if (url.pathname === "/api/profit/products") {
       try {
+        
+    if (url.pathname === "/api/profit/products") {
+      try {
+        const period = url.searchParams.get("period") || "30";
+
+        const today = new Date();
+        const dateTo = today.toISOString().slice(0, 10);
+        let dateFrom;
+
+        if (period === "month") {
+          dateFrom = dateTo.slice(0, 7) + "-01";
+        } else {
+          const days = Number(period);
+
+          if (![7, 30].includes(days)) {
+            return Response.json({
+              ok: false,
+              error: "Invalid period"
+            }, { status: 400 });
+          }
+
+          const start = new Date(today);
+          start.setUTCDate(start.getUTCDate() - days + 1);
+          dateFrom = start.toISOString().slice(0, 10);
+        }
+
         const result = await env.DB.prepare(`
           SELECT
             f.sku,
@@ -44,12 +70,17 @@ export default {
           JOIN product_costs c
             ON c.shop_key = f.shop_key
             AND c.sku = f.sku
+          WHERE f.report_date >= ?
+            AND f.report_date <= ?
           GROUP BY f.shop_key, f.sku, c.cost_price
           ORDER BY f.sku
-        `).all();
+        `).bind(dateFrom, dateTo).all();
 
         return Response.json({
           ok: true,
+          period: period,
+          date_from: dateFrom,
+          date_to: dateTo,
           count: result.results.length,
           products: result.results
         });
@@ -60,6 +91,7 @@ export default {
         }, { status: 500 });
       }
     }
+
     if (url.pathname === "/api/db-check") {
       try {
         const result = await env.DB
