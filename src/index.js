@@ -700,7 +700,58 @@ export default {
         }, { status: 500 });
       }
     }
+if (url.pathname === "/api/ozon/finance-types-sync") {
+  try {
+    const response = await fetch(
+      "https://api-seller.ozon.ru/v1/finance/accrual/types",
+      {
+        method: "POST",
+        headers: {
+          "Client-Id": env.OZON_CLIENT_ID,
+          "Api-Key": env.OZON_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    );
+        const data = await response.json();
 
-    return env.ASSETS.fetch(request);
+    if (!response.ok) {
+      return Response.json(
+        { ok: false, status: response.status, error: data },
+        { status: 502 }
+      );
+    }
+
+    const types = data.accrual_types || [];
+
+    const statements = types.map(item =>
+      env.DB.prepare(`
+        INSERT INTO ozon_accrual_types
+          (id, name, description, updated_at)
+        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          description = excluded.description,
+          updated_at = CURRENT_TIMESTAMP
+      `).bind(item.id, item.name, item.description || null)
+    );
+       if (statements.length) {
+      await env.DB.batch(statements);
+    }
+
+    return Response.json({
+      ok: true,
+      received: types.length,
+      saved: statements.length
+    });
+  } catch (error) {
+    return Response.json(
+      { ok: false, error: "Finance types sync failed" },
+      { status: 500 }
+    );
+  }
+}
+    env.ASSETS.fetch(request);
   }
 };
