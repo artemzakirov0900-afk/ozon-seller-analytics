@@ -940,6 +940,27 @@ ON CONFLICT(type_id) DO UPDATE SET
         }, { status: 500 });
       }
     }
+    if (url.pathname === "/api/ozon/profit-summary") {
+  const { results } = await env.DB.prepare(`
+    SELECT
+      report_date,
+      units,
+      products_count,
+      sale_revenue,
+      direct_profit,
+      expense_operations,
+      common_expenses,
+      net_profit
+    FROM v_ozon_profit_summary_daily
+    ORDER BY report_date DESC
+    LIMIT 90
+  `).all();
+
+  return Response.json({
+    success: true,
+    data: results
+  });
+}
     return env.ASSETS.fetch(request);
   }
 };
