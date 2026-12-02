@@ -264,7 +264,8 @@ profitButton.addEventListener("click", loadProfit);
 }
 
 loadNetProfit();
-  async function loadProfitChart() {
+  
+async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
   try {
@@ -277,28 +278,33 @@ loadNetProfit();
     }
 
     const days = result.data.slice().reverse();
+
+    chart.innerHTML = "";
+    chart.style.cssText =
+      "height:220px; display:flex; align-items:flex-end; gap:12px; padding:20px 10px 25px; box-sizing:border-box; overflow-x:auto;";
+
     const maxProfit = Math.max(
-      ...days.map(item => Math.max(0, item.net_profit)),
+      ...days.map(item => Number(item.net_profit) || 0),
       1
     );
 
-    chart.innerHTML = "";
-
     days.forEach(item => {
-      const height = Math.max(3, item.net_profit / maxProfit * 100);
+      const value = Number(item.net_profit) || 0;
+      const column = document.createElement("div");
 
-      const bar = document.createElement("div");
-      bar.style.cssText =
-        "flex:1; min-width:5px; height:" + height +
-        "%; background:#16a34a; border-radius:5px 5px 0 0; align-self:flex-end;";
+      column.style.cssText =
+        "flex:1 0 35px; height:" +
+        Math.max(4, value / maxProfit * 160) +
+        "px; background:#16a34a; border-radius:5px 5px 0 0;";
 
-      bar.title = item.report_date + ": " +
+      column.title =
+        item.report_date + ": " +
         new Intl.NumberFormat("ru-RU", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
-        }).format(item.net_profit) + " ₽";
+        }).format(value) + " ₽";
 
-      chart.appendChild(bar);
+      chart.appendChild(column);
     });
 
   } catch (error) {
