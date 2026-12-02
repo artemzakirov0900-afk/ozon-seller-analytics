@@ -290,7 +290,7 @@ loadNetProfit();
       const bar = document.createElement("div");
       bar.style.cssText =
         "flex:1; min-width:5px; height:" + height +
-        "%; background:#16a34a; border-radius:5px 5px 0 0;";
+        "%; background:#16a34a; border-radius:5px 5px 0 0; align-self:flex-end;";
 
       bar.title = item.report_date + ": " +
         new Intl.NumberFormat("ru-RU", {
