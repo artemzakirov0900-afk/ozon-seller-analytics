@@ -812,7 +812,7 @@ ON CONFLICT(type_id) DO UPDATE SET
           name = excluded.name,
           description = excluded.description,
           updated_at = CURRENT_TIMESTAMP
-      ).bind(item.id, item.name, item.description || null)
+            `).bind(item.id, item.name, item.description || null)
     );
        if (statements.length) {
       await env.DB.batch(statements);
