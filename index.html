@@ -81,7 +81,11 @@ th{color:#8490a2;font-weight:500}
 <div class="card"><div class="metric-label">Рекламные расходы</div><div class="metric">₽ 38 400</div><div class="metric-label">Демо-показатель</div></div>
 <div class="card"><div class="metric-label">Средний чек</div><div class="metric">₽ 1 482</div><div class="metric-label">Демо-показатель</div></div>
 <div class="card"><div class="metric-label">Конверсия в заказ</div><div class="metric">1,33%</div><div class="metric-label">Демо-показатель</div></div>
-<div class="card"><div class="metric-label">Прибыль</div><div class="metric">₽ 112 600</div><div class="metric-label">Условный расчёт</div></div>
+<div class="card">
+  <div class="metric-label">Чистая прибыль</div>
+  <div class="metric" id="netProfit">Загрузка...</div>
+  <div class="metric-label" id="profitDate">Данные из Ozon</div>
+</div>
 </div>
 <div class="section columns">
 <div class="card"><h2>Динамика продаж</h2><div class="chart">
@@ -224,6 +228,36 @@ async function loadProfit() {
 }
 
 profitButton.addEventListener("click", loadProfit);
+  async function loadNetProfit() {
+  const profitElement = document.getElementById("netProfit");
+  const dateElement = document.getElementById("profitDate");
+
+  try {
+    const response = await fetch("/api/ozon/profit-summary");
+    const result = await response.json();
+
+    if (!result.success || !result.data.length) {
+      profitElement.textContent = "Нет данных";
+      return;
+    }
+
+    const latest = result.data[0];
+
+    profitElement.textContent =
+      new Intl.NumberFormat("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(latest.net_profit) + " ₽";
+
+    dateElement.textContent = "За " + latest.report_date;
+
+  } catch (error) {
+    profitElement.textContent = "Ошибка загрузки";
+    dateElement.textContent = error.message;
+  }
+}
+
+loadNetProfit();
 </script>
 </body>
 </html>
