@@ -97,6 +97,12 @@ th{color:#8490a2;font-weight:500}
 <div class="bar-wrap"><div class="bar" style="height:95%"></div><span class="bar-label">Сб</span></div>
 <div class="bar-wrap"><div class="bar" style="height:60%"></div><span class="bar-label">Вс</span></div>
 </div></div>
+ <div class="card">
+  <h2>Чистая прибыль по дням</h2>
+  <div id="profitChart" style="height:220px; display:flex; align-items:flex-end; gap:6px; padding-top:20px;">
+    Загрузка графика...
+  </div>
+</div>
 <div class="card"><h2>Сводка магазина</h2>
 <p>Заказы: <b>328</b></p><p>Возвраты: <b>12</b></p><p>Отмены: <b>8</b></p><p>Расходы на рекламу: <b>₽ 38 400</b></p>
 <div class="note">Все значения демонстрационные.</div></div>
@@ -258,6 +264,49 @@ profitButton.addEventListener("click", loadProfit);
 }
 
 loadNetProfit();
+  async function loadProfitChart() {
+  const chart = document.getElementById("profitChart");
+
+  try {
+    const response = await fetch("/api/ozon/profit-summary");
+    const result = await response.json();
+
+    if (!result.success || !result.data.length) {
+      chart.textContent = "Нет данных для графика";
+      return;
+    }
+
+    const days = result.data.slice().reverse();
+    const maxProfit = Math.max(
+      ...days.map(item => Math.max(0, item.net_profit)),
+      1
+    );
+
+    chart.innerHTML = "";
+
+    days.forEach(item => {
+      const height = Math.max(3, item.net_profit / maxProfit * 100);
+
+      const bar = document.createElement("div");
+      bar.style.cssText =
+        "flex:1; min-width:5px; height:" + height +
+        "%; background:#16a34a; border-radius:5px 5px 0 0;";
+
+      bar.title = item.report_date + ": " +
+        new Intl.NumberFormat("ru-RU", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(item.net_profit) + " ₽";
+
+      chart.appendChild(bar);
+    });
+
+  } catch (error) {
+    chart.textContent = "Ошибка загрузки графика";
+  }
+}
+
+loadProfitChart();
 </script>
 </body>
 </html>
