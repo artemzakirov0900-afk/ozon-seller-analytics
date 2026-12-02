@@ -39,12 +39,12 @@ export default {
           SELECT
             f.sku,
             COALESCE(
-              (SELECT MAX(s.sku_name)
-               FROM Ozon_sales_analytics s
-               WHERE s.shop_key = f.shop_key
-                 AND s.sku = f.sku),
-              'Название не найдено'
-            ) AS product_name,
+  (SELECT MAX(p.name)
+   FROM ozon_product_details p
+   WHERE p.shop_key = f.shop_key
+     AND p.sku = f.sku),
+  'Название не найдено'
+) AS product_name,
             SUM(f.quantity) AS units,
             ROUND(SUM(COALESCE(f.sale_price, 0)), 2) AS sale_price,
             ROUND(SUM(COALESCE(f.sale_commission, 0)), 2) AS commission,
