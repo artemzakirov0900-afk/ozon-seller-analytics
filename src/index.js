@@ -805,14 +805,14 @@ if (url.pathname === "/api/ozon/finance-types-sync") {
 
     const statements = types.map(item =>
       env.DB.prepare(`
-        INSERT INTO ozon_accrual_types
-          (id, name, description, updated_at)
-        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-        ON CONFLICT(id) DO UPDATE SET
+        INSERT INTO finance_accrual_types
+  (type_id, name, description, updated_at)
+VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+ON CONFLICT(type_id) DO UPDATE SET
           name = excluded.name,
           description = excluded.description,
           updated_at = CURRENT_TIMESTAMP
-      `).bind(item.id, item.name, item.description || null)
+      ).bind(item.id, item.name, item.description || null)
     );
        if (statements.length) {
       await env.DB.batch(statements);
