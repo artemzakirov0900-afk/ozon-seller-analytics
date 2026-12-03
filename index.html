@@ -270,7 +270,12 @@ profitButton.addEventListener("click", loadProfit);
 
 loadNetProfit();
   
+let profitPeriod = 30;
 
+function changeProfitPeriod(period) {
+  profitPeriod = period;
+  loadProfitChart();
+}
 async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
@@ -283,7 +288,7 @@ async function loadProfitChart() {
       return;
     }
 
-    const days = result.data.slice().reverse();
+    const days = result.data.slice(0, profitPeriod).reverse();
 
     chart.innerHTML = "";
     chart.style.cssText =
