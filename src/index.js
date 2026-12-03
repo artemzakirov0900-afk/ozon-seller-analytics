@@ -694,7 +694,11 @@ const startDate = new Date(endDate);
         );
 
         const data = await response.json();
-
+return Response.json({
+  ok: true,
+  test: "OZON_RESPONSE_RECEIVED",
+  status: response.status
+});
         if (!response.ok) {
           return Response.json({
             ok: false,
