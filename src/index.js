@@ -498,7 +498,7 @@ export default {
         const today = new Date();
         const dateTo = today.toISOString().slice(0, 10);
         const start = new Date(today);
-        startDate.setUTCDate(startDate.getUTCDate() - 14);
+        start.setUTCDate(start.getUTCDate() - 14);
         const dateFrom = start.toISOString().slice(0, 10);
 
         const response = await fetch(
@@ -694,11 +694,7 @@ const startDate = new Date(endDate);
         );
 
         const data = await response.json();
-return Response.json({
-  ok: true,
-  test: "OZON_RESPONSE_RECEIVED",
-  status: response.status
-});
+
         if (!response.ok) {
           return Response.json({
             ok: false,
@@ -710,13 +706,7 @@ return Response.json({
         }
 
         const accruals = data.accruals || [];
-return Response.json({
-  ok: true,
-  test: "Ozon fetch successful",
-  date,
-  accruals_count: accruals.length,
-  has_next_page: Boolean(data.last_id)
-});
+
         for (const item of accruals) {
           statements.push(
             env.DB.prepare(`
@@ -1214,133 +1204,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
       nextUrl.searchParams.set("date", financeDate);
       nextUrl.searchParams.set("last_id", nextId);
     } else {
-if (url.pathname === "/api/ozon/finance-sync") {
-  try {
-    const requestedDate = url.searchParams.get("date");
-    const requestedStart = url.searchParams.get("start_date");
-    const lastId = url.searchParams.get("last_id") || "";
 
-    const endDate = requestedDate
-      ? new Date(requestedDate + "T00:00:00.000Z")
-      : new Date();
-
-    if (!requestedDate) {
-      endDate.setUTCHours(0, 0, 0, 0);
-      endDate.setUTCDate(endDate.getUTCDate() - 1);
-    }
-
-    if (Number.isNaN(endDate.getTime()) ||
-        (requestedDate && endDate.toISOString().slice(0, 10) !== requestedDate)) {
-      return Response.json({ ok: false, error: "Invalid date" }, { status: 400 });
-    }
-
-    const financeDate = endDate.toISOString().slice(0, 10);
-
-    const startDate = requestedStart
-      ? new Date(requestedStart + "T00:00:00.000Z")
-      : new Date(endDate);
-
-    if (!requestedStart) startDate.setUTCDate(startDate.getUTCDate() - 59);
-
-    if (Number.isNaN(startDate.getTime()) ||
-        (requestedStart && startDate.toISOString().slice(0, 10) !== requestedStart) ||
-        startDate > endDate) {
-      return Response.json({ ok: false, error: "Invalid start date" }, { status: 400 });
-    }
-
-    const startDateString = startDate.toISOString().slice(0, 10);
-
-    const response = await fetch(
-      "https://api-seller.ozon.ru/v1/finance/accrual/by-day",
-      {
-        method: "POST",
-        headers: {
-          "Client-Id": env.OZON_CLIENT_ID,
-          "Api-Key": env.OZON_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ date: financeDate, last_id: lastId })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return Response.json({
-        ok: false,
-        date: financeDate,
-        status: response.status,
-        error: data
-      }, { status: 502 });
-    }
-
-    const accruals = data.accruals || [];
-
-    const statements = accruals.map(item =>
-      env.DB.prepare(`
-        INSERT INTO ozon_finance_accruals
-        (shop_key, accrual_id, report_date, total_amount,
-         accrued_category, unit_number, posting_json,
-         item_fees_json, non_item_fee_json,
-         container_fees_json, raw_json, synced_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ON CONFLICT(shop_key, accrual_id)
-        DO UPDATE SET
-          report_date = excluded.report_date,
-          total_amount = excluded.total_amount,
-          accrued_category = excluded.accrued_category,
-          unit_number = excluded.unit_number,
-          posting_json = excluded.posting_json,
-          item_fees_json = excluded.item_fees_json,
-          non_item_fee_json = excluded.non_item_fee_json,
-          container_fees_json = excluded.container_fees_json,
-          raw_json = excluded.raw_json,
-          synced_at = CURRENT_TIMESTAMP
-      `).bind(
-        env.OZON_CLIENT_ID,
-        String(item.accrual_id || ""),
-        item.date || financeDate,
-        Number(item.total_amount?.amount || 0),
-        item.accrued_category || "",
-        String(item.unit_number || ""),
-        JSON.stringify(item.posting || null),
-        JSON.stringify(item.item_fees || null),
-        JSON.stringify(item.non_item_fee || null),
-        JSON.stringify(item.container_fees || null),
-        JSON.stringify(item)
-      )
-    );
-
-    if (statements.length) await env.DB.batch(statements);
-
-    const nextId = data.last_id || "";
-    const nextUrl = new URL(request.url);
-    nextUrl.searchParams.set("start_date", startDateString);
-
-    if (nextId && nextId !== lastId && accruals.length) {
-      nextUrl.searchParams.set("date", financeDate);
-      nextUrl.searchParams.set("last_id", nextId);
-    } else {
-      const previousDate = new Date(endDate);
-      previousDate.setUTCDate(previousDate.getUTCDate() - 1);
-
-      if (previousDate >= startDate) {
-        nextUrl.searchParams.set("date", previousDate.toISOString().slice(0, 10));
-        nextUrl.searchParams.delete("last_id");
-      } else {
-        return Response.json({
-          ok: true,
-          date: financeDate,
-          saved_count: statements.length,
-          history_complete: true,
-          next_url: null
-        });
-      }
-    }
-
-    return Response.json({
-      ok: true,
-      date: financeDate,
 
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
