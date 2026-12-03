@@ -265,6 +265,7 @@ profitButton.addEventListener("click", loadProfit);
 
 loadNetProfit();
   
+
 async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
@@ -283,6 +284,18 @@ async function loadProfitChart() {
     chart.style.cssText =
       "height:220px; width:100%; display:flex; align-items:flex-end; gap:3px; padding:20px 5px 25px; box-sizing:border-box; overflow:hidden;";
 
+    let info = document.getElementById("profitDayInfo");
+
+    if (!info) {
+      info = document.createElement("div");
+      info.id = "profitDayInfo";
+      info.style.cssText =
+        "padding:12px; margin-top:10px; background:#f1f5f9; border-radius:8px;";
+      chart.parentElement.appendChild(info);
+    }
+
+    info.textContent = "Нажмите на столбик, чтобы увидеть прибыль за день";
+
     const values = days.map(item => Number(item.net_profit) || 0);
     const maxValue = Math.max(...values.map(Math.abs), 1);
 
@@ -295,40 +308,21 @@ async function loadProfitChart() {
         Math.max(5, Math.abs(value) / maxValue * 160) +
         "px; background:" +
         (value >= 0 ? "#16a34a" : "#dc2626") +
-        "; border-radius:3px 3px 0 0;";
+        "; border-radius:3px 3px 0 0; cursor:pointer;";
 
-      column.title =
-        item.report_date + ": " +
-        new Intl.NumberFormat("ru-RU", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(value) + " ₽";
+      column.title = item.report_date;
+
+      column.addEventListener("click", () => {
+        info.textContent =
+          item.report_date + " — Чистая прибыль: " +
+          new Intl.NumberFormat("ru-RU", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          }).format(value) + " ₽";
+      });
 
       chart.appendChild(column);
-      column.style.cursor = "pointer";
-
-column.addEventListener("click", () => {
-  let info = document.getElementById("profitDayInfo");
-
-  if (!info) {
-    info = document.createElement("div");
-    info.id = "profitDayInfo";
-    info.style.cssText = "padding:12px; margin-top:10px; background:#f1f5f9; border-radius:8px;";
-    chart.parentElement.appendChild(info);
-  }
-
-  info.textContent =
-    item.report_date + " — Чистая прибыль: " +
-    new Intl.NumberFormat("ru-RU", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(value) + " ₽";
-});
     });
-
-    const check = document.createElement("div");
-check.textContent = "Проверка: создано столбиков — " + chart.children.length;
-chart.parentElement.appendChild(check);
 
   } catch (error) {
     chart.textContent = "Ошибка загрузки графика";
@@ -336,6 +330,7 @@ chart.parentElement.appendChild(check);
 }
 
 loadProfitChart();
+
 </script>
 </body>
 </html>
