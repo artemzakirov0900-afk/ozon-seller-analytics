@@ -305,6 +305,7 @@ async function loadProfitChart() {
         }).format(value) + " ₽";
 
       chart.appendChild(column);
+      console.log("Всего столбиков:", chart.children.length);
     });
 
   } catch (error) {
