@@ -86,6 +86,9 @@ th{color:#8490a2;font-weight:500}
   <div class="metric" id="netProfit">Загрузка...</div>
   <div class="metric-label" id="profitDate">Данные из Ozon</div>
   <div id="profitComparison" style="margin-top:10px; font-size:14px;">
+  Расчёт сравнения...
+</div>
+  <div id="profitComparison" style="margin-top:10px; font-size:14px;">
   Загрузка сравнения...
 </div>
 </div>
@@ -278,7 +281,47 @@ let profitPeriod = 30;
 window.changeProfitPeriod = function(period) {
   profitPeriod = period;
   loadProfitChart();
+  loadProfitComparison();
 };
+  async function loadProfitComparison() {
+  const block = document.getElementById("profitComparison");
+
+  try {
+    const response = await fetch("/api/ozon/profit-summary");
+    const result = await response.json();
+
+    if (!result.success || result.data.length < profitPeriod * 2) {
+      block.textContent = "Недостаточно данных для сравнения";
+      return;
+    }
+
+    const current = result.data
+      .slice(0, profitPeriod)
+      .reduce((sum, item) => sum + Number(item.net_profit || 0), 0);
+
+    const previous = result.data
+      .slice(profitPeriod, profitPeriod * 2)
+      .reduce((sum, item) => sum + Number(item.net_profit || 0), 0);
+
+    const difference = current - previous;
+    const percent = previous !== 0
+      ? difference / Math.abs(previous) * 100
+      : null;
+
+    const money = value => new Intl.NumberFormat("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(value) + " ₽";
+
+    block.innerHTML =
+      "За " + profitPeriod + " дней: <b>" + money(current) + "</b><br>" +
+      "Предыдущие " + profitPeriod + " дней: " + money(previous) + "<br>" +
+      "Разница: <b>" + money(difference) + "</b>" +
+      (percent === null ? "" : " (" + percent.toFixed(1) + "%)");
+  } catch (error) {
+    block.textContent = "Ошибка сравнения";
+  }
+}
 async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
@@ -343,7 +386,7 @@ async function loadProfitChart() {
 }
 
 loadProfitChart();
-
+loadProfitComparison();
 </script>
 </body>
 </html>
