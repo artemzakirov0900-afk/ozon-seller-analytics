@@ -283,21 +283,29 @@ window.changeProfitPeriod = function(period) {
   async function loadProfitComparison() {
   const block = document.getElementById("profitComparison");
 
+  block.textContent = "Загружаю сравнение...";
+
   try {
     const response = await fetch("/api/ozon/profit-summary");
     const result = await response.json();
 
-    if (!result.success || result.data.length < profitPeriod * 2) {
-      block.textContent = "Недостаточно данных для сравнения";
+    if (!result.success || !result.data) {
+      block.textContent = "Не удалось получить данные";
       return;
     }
 
-    const current = result.data
-      .slice(0, profitPeriod)
+    if (result.data.length < profitPeriod * 2) {
+      block.textContent =
+        "Для сравнения " + profitPeriod +
+        " дней нужны данные за " + (profitPeriod * 2) +
+        " дней. Сейчас доступно: " + result.data.length + ".";
+      return;
+    }
+
+    const current = result.data.slice(0, profitPeriod)
       .reduce((sum, item) => sum + Number(item.net_profit || 0), 0);
 
-    const previous = result.data
-      .slice(profitPeriod, profitPeriod * 2)
+    const previous = result.data.slice(profitPeriod, profitPeriod * 2)
       .reduce((sum, item) => sum + Number(item.net_profit || 0), 0);
 
     const difference = current - previous;
@@ -315,8 +323,9 @@ window.changeProfitPeriod = function(period) {
       "Предыдущие " + profitPeriod + " дней: " + money(previous) + "<br>" +
       "Разница: <b>" + money(difference) + "</b>" +
       (percent === null ? "" : " (" + percent.toFixed(1) + "%)");
+
   } catch (error) {
-    block.textContent = "Ошибка сравнения";
+    block.textContent = "Ошибка сравнения: " + error.message;
   }
 }
 async function loadProfitChart() {
