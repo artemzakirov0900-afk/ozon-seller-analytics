@@ -758,7 +758,7 @@ return Response.json({
         totalPages++;
 
         const nextId = data.last_id || "";
-9if (url.pathname === "/api/ozon/finance-sync") {
+if (url.pathname === "/api/ozon/finance-sync") {
   try {
     const requestedDate = url.searchParams.get("date");
     const requestedStart = url.searchParams.get("start_date");
