@@ -281,12 +281,10 @@ async function loadProfitChart() {
 
     chart.innerHTML = "";
     chart.style.cssText =
-      "height:220px; width:100%; display:flex; align-items:flex-end; gap:2px; padding:20px 5px 25px; box-sizing:border-box; overflow:hidden;";
+      "height:220px; width:100%; display:flex; align-items:flex-end; gap:3px; padding:20px 5px 25px; box-sizing:border-box; overflow:hidden;";
 
-    const maxProfit = Math.max(
-      ...days.map(item => Number(item.net_profit) || 0),
-      1
-    );
+    const values = days.map(item => Number(item.net_profit) || 0);
+    const maxValue = Math.max(...values.map(Math.abs), 1);
 
     days.forEach(item => {
       const value = Number(item.net_profit) || 0;
@@ -294,8 +292,10 @@ async function loadProfitChart() {
 
       column.style.cssText =
         "flex:1 1 0; min-width:0; height:" +
-        Math.max(4, value / maxProfit * 160) +
-        "px; background:#16a34a; border-radius:3px 3px 0 0;";
+        Math.max(5, Math.abs(value) / maxValue * 160) +
+        "px; background:" +
+        (value >= 0 ? "#16a34a" : "#dc2626") +
+        "; border-radius:3px 3px 0 0;";
 
       column.title =
         item.report_date + ": " +
@@ -305,8 +305,9 @@ async function loadProfitChart() {
         }).format(value) + " ₽";
 
       chart.appendChild(column);
-      console.log("Всего столбиков:", chart.children.length);
     });
+
+    chart.title = "Всего дней: " + chart.children.length;
 
   } catch (error) {
     chart.textContent = "Ошибка загрузки графика";
