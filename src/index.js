@@ -907,8 +907,13 @@ if (url.pathname === "/api/ozon/finance-sync") {
       )
     );
 
-    if (statements.length) {
-      await env.DB.batch(statements);
+    let saved = 0;
+
+for (let i = 0; i < statements.length; i += 10) {
+  const batch = statements.slice(i, i + 10);
+  await env.DB.batch(batch);
+  saved += batch.length;
+}
     }
 
     const nextId = data.last_id || "";
@@ -930,7 +935,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
         return Response.json({
           ok: true,
           date: financeDate,
-          saved_count: statements.length,
+          saved_count: saved,
           history_complete: true,
           next_url: null
         });
