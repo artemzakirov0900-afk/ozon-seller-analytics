@@ -643,7 +643,7 @@ export default {
     endDate.setUTCDate(endDate.getUTCDate() - 1);
 
     const startDate = new Date(endDate);
-    startDate.setUTCDate(startDate.getUTCDate() - 29);
+    startDate.setUTCDate(startDate.getUTCDate() - 59);
 
     let saved = 0;
     let totalPages = 0;
