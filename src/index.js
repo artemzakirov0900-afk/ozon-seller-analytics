@@ -877,7 +877,13 @@ if (url.pathname === "/api/ozon/finance-sync") {
     }
 
     const accruals = data.accruals || [];
-
+return Response.json({
+  ok: true,
+  stage: "after_ozon_fetch",
+  date,
+  accruals_count: accruals.length,
+  last_id: data.last_id || null
+});
     const statements = accruals.map(item =>
       env.DB.prepare(`
         INSERT INTO ozon_finance_accruals
