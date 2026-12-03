@@ -1209,7 +1209,28 @@ if (url.pathname === "/api/ozon/finance-sync") {
       nextUrl.searchParams.set("date", financeDate);
       nextUrl.searchParams.set("last_id", nextId);
     } else {
+      return Response.json({
+        ok: true,
+        date: financeDate,
+        saved_count: statements.length,
+        history_complete: true,
+        next_url: null
+      });
+    }
 
+    return Response.json({
+      ok: true,
+      date: financeDate,
+      saved_count: statements.length,
+      next_url: nextUrl.toString()
+    });
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message || "Finance synchronization failed"
+    }, { status: 500 });
+  }
+}
 
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
