@@ -962,7 +962,6 @@ for (let i = 0; i < statements.length; i += 10) {
     }, { status: 500 });
   }
 }
-          "https://api-seller.ozon.ru/v1/finance/accrual/types",
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
     const requestedDate = url.searchParams.get("date");
@@ -1081,6 +1080,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
         nextUrl.searchParams.set("date", previousDate.toISOString().slice(0, 10));
         nextUrl.searchParams.delete("last_id");
       } else {
+        
         return Response.json({
           ok: true,
           date: financeDate,
@@ -1100,6 +1100,11 @@ if (url.pathname === "/api/ozon/finance-sync") {
 
   } catch (error) {
     return Response.json({
+            ok: false,
+      error: error.message || "Finance synchronization failed"
+    }, { status: 500 });
+  }
+}
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
     const requestedDate = url.searchParams.get("date");
