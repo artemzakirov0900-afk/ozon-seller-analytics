@@ -706,7 +706,13 @@ const startDate = new Date(endDate);
         }
 
         const accruals = data.accruals || [];
-
+return Response.json({
+  ok: true,
+  test: "Ozon fetch successful",
+  date,
+  accruals_count: accruals.length,
+  has_next_page: Boolean(data.last_id)
+});
         for (const item of accruals) {
           statements.push(
             env.DB.prepare(`
