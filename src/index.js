@@ -804,6 +804,60 @@ if (url.pathname === "/api/ozon/finance-sync") {
         })
       }
     );
+if (url.pathname === "/api/ozon/finance-sync") {
+  try {
+    const requestedDate = url.searchParams.get("date");
+    const requestedStart = url.searchParams.get("start_date");
+
+    const endDate = requestedDate
+      ? new Date(requestedDate + "T00:00:00.000Z")
+      : new Date();
+
+    if (!requestedDate) {
+      endDate.setUTCHours(0, 0, 0, 0);
+      endDate.setUTCDate(endDate.getUTCDate() - 1);
+    }
+
+    if (Number.isNaN(endDate.getTime())) {
+      return Response.json({ ok: false, error: "Invalid date" }, { status: 400 });
+    }
+
+    const financeDate = endDate.toISOString().slice(0, 10);
+
+    if (requestedDate && financeDate !== requestedDate) {
+      return Response.json({ ok: false, error: "Invalid date" }, { status: 400 });
+    }
+
+    const startDate = requestedStart
+      ? new Date(requestedStart + "T00:00:00.000Z")
+      : new Date(endDate);
+
+    if (!requestedStart) {
+      startDate.setUTCDate(startDate.getUTCDate() - 59);
+    }
+
+    if (Number.isNaN(startDate.getTime()) || startDate > endDate) {
+      return Response.json({ ok: false, error: "Invalid start date" }, { status: 400 });
+    }
+
+    const startDateString = startDate.toISOString().slice(0, 10);
+    const lastId = url.searchParams.get("last_id") || "";
+
+    const response = await fetch(
+      "https://api-seller.ozon.ru/v1/finance/accrual/by-day",
+      {
+        method: "POST",
+        headers: {
+          "Client-Id": env.OZON_CLIENT_ID,
+          "Api-Key": env.OZON_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          date: financeDate,
+          last_id: lastId
+        })
+      }
+    );
 
     const data = await response.json();
 
@@ -817,6 +871,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
     }
 
     const accruals = data.accruals || [];
+
     const statements = accruals.map(item =>
       env.DB.prepare(`
         INSERT INTO ozon_finance_accruals
@@ -869,17 +924,13 @@ if (url.pathname === "/api/ozon/finance-sync") {
       previousDate.setUTCDate(previousDate.getUTCDate() - 1);
 
       if (previousDate >= startDate) {
-        nextUrl.searchParams.set(
-          "date",
-          previousDate.toISOString().slice(0, 10)
-        );
+        nextUrl.searchParams.set("date", previousDate.toISOString().slice(0, 10));
         nextUrl.searchParams.delete("last_id");
       } else {
         return Response.json({
           ok: true,
           date: financeDate,
           saved_count: statements.length,
-          date_complete: true,
           history_complete: true,
           next_url: null
         });
@@ -890,7 +941,6 @@ if (url.pathname === "/api/ozon/finance-sync") {
       ok: true,
       date: financeDate,
       saved_count: statements.length,
-      date_complete: !nextId || nextId === lastId || !accruals.length,
       next_url: nextUrl.toString()
     });
 
@@ -901,9 +951,6 @@ if (url.pathname === "/api/ozon/finance-sync") {
     }, { status: 500 });
   }
 }
-    if (url.pathname === "/api/ozon/finance-types") {
-      try {
-        const response = await fetch(
           "https://api-seller.ozon.ru/v1/finance/accrual/types",
           {
             method: "POST",
