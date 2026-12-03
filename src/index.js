@@ -930,7 +930,7 @@ for (let i = 0; i < statements.length; i += 10) {
   await env.DB.batch(batch);
   saved += batch.length;
 }
-    }
+ 
 
     const nextId = data.last_id || "";
     const nextUrl = new URL(request.url);
