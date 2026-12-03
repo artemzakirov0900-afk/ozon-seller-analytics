@@ -307,7 +307,9 @@ async function loadProfitChart() {
       chart.appendChild(column);
     });
 
-    chart.title = "Всего дней: " + chart.children.length;
+    const check = document.createElement("div");
+check.textContent = "Проверка: создано столбиков — " + chart.children.length;
+chart.parentElement.appendChild(check);
 
   } catch (error) {
     chart.textContent = "Ошибка загрузки графика";
