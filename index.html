@@ -283,8 +283,7 @@ async function loadProfitChart() {
 
     chart.innerHTML = "";
     chart.style.cssText =
-      "height:220px; display:flex; align-items:flex-end; gap:12px; padding:20px 10px 25px; box-sizing:border-box; overflow-x:auto;";
-
+      "height:220px; width:max-content; min-width:100%; display:flex; align-items:flex-end; gap:8px; padding:20px 10px 25px; box-sizing:border-box;";
     const maxProfit = Math.max(
       ...days.map(item => Number(item.net_profit) || 0),
       1
