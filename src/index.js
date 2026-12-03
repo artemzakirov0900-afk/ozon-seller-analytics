@@ -498,7 +498,7 @@ export default {
         const today = new Date();
         const dateTo = today.toISOString().slice(0, 10);
         const start = new Date(today);
-        start.setUTCDate(start.getUTCDate() - 29);
+        start.setUTCDate(start.getUTCDate() - 59);
         const dateFrom = start.toISOString().slice(0, 10);
 
         const response = await fetch(
