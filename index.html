@@ -272,10 +272,10 @@ loadNetProfit();
   
 let profitPeriod = 30;
 
-function changeProfitPeriod(period) {
+window.changeProfitPeriod = function(period) {
   profitPeriod = period;
   loadProfitChart();
-}
+};
 async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
