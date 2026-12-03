@@ -99,6 +99,11 @@ th{color:#8490a2;font-weight:500}
 </div></div>
  <div class="card">
   <h2>Чистая прибыль по дням</h2>
+   <div style="display:flex; gap:8px; margin:12px 0;">
+  <button onclick="changeProfitPeriod(7)">7 дней</button>
+  <button onclick="changeProfitPeriod(14)">14 дней</button>
+  <button onclick="changeProfitPeriod(30)">30 дней</button>
+</div>
   <div id="profitChart" style="height:220px; width:100%; display:flex; align-items:flex-end; gap:2px; padding:20px 5px 25px; box-sizing:border-box; overflow:hidden;">
     Загрузка графика...
   </div>
