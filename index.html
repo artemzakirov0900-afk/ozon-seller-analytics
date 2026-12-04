@@ -137,7 +137,42 @@ th{color:#8490a2;font-weight:500}
     <p class="note">Данные из финансовых операций Ozon с учётом себестоимости.</p>
 
     <div id="profitStatus">Загрузка данных...</div>
+<div id="profitSummaryStatus">Загрузка ежедневной статистики...</div>
 
+<div class="profit-summary">
+  <div class="card">
+    <h3>Выручка</h3>
+    <div id="summaryRevenue">—</div>
+  </div>
+  <div class="card">
+    <h3>Прямая прибыль</h3>
+    <div id="summaryDirectProfit">—</div>
+  </div>
+  <div class="card">
+    <h3>Общие расходы</h3>
+    <div id="summaryExpenses">—</div>
+  </div>
+  <div class="card">
+    <h3>Чистая прибыль</h3>
+    <div id="summaryNetProfit">—</div>
+  </div>
+</div>
+
+<div style="overflow-x:auto">
+  <table id="profitDailyTable">
+    <thead>
+      <tr>
+        <th>Дата</th>
+        <th>Продано</th>
+        <th>Выручка</th>
+        <th>Прямая прибыль</th>
+        <th>Общие расходы</th>
+        <th>Чистая прибыль</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
     <div style="overflow-x:auto">
       <table id="profitTable">
         <thead>
@@ -242,36 +277,83 @@ async function loadProfit() {
 }
 
 profitButton.addEventListener("click", loadProfit);
-  async function loadNetProfit() {
-  const profitElement = document.getElementById("netProfit");
-  const dateElement = document.getElementById("profitDate");
+  
+async function loadNetProfit() {
+  const status = document.getElementById("profitSummaryStatus");
+  const tbody = document.querySelector("#profitDailyTable tbody");
 
   try {
+    status.textContent = "Загружаем ежедневную статистику...";
+
     const response = await fetch("/api/ozon/profit-summary");
     const result = await response.json();
 
-    if (!result.success || !result.data.length) {
-      profitElement.textContent = "Нет данных";
+    if (!result.success || !result.data || !result.data.length) {
+      status.textContent = "Нет ежедневных данных";
       return;
     }
 
-    const latest = result.data[0];
+    const rows = result.data;
+    const latest = rows[0];
 
-    profitElement.textContent =
-      new Intl.NumberFormat("ru-RU", {
+    const formatMoney = value =>
+      Number(value || 0).toLocaleString("ru-RU", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
-      }).format(latest.net_profit) + " ₽";
+      }) + " ₽";
 
-    dateElement.textContent = "За " + latest.report_date;
+    const totals = rows.reduce((sum, item) => {
+      sum.revenue += Number(item.sale_revenue || 0);
+      sum.direct += Number(item.direct_profit || 0);
+      sum.expenses += Number(item.common_expenses || 0);
+      sum.net += Number(item.net_profit || 0);
+      return sum;
+    }, { revenue: 0, direct: 0, expenses: 0, net: 0 });
+
+    document.getElementById("summaryRevenue").textContent =
+      formatMoney(totals.revenue);
+
+    document.getElementById("summaryDirectProfit").textContent =
+      formatMoney(totals.direct);
+
+    document.getElementById("summaryExpenses").textContent =
+      formatMoney(totals.expenses);
+
+    document.getElementById("summaryNetProfit").textContent =
+      formatMoney(totals.net);
+
+    tbody.innerHTML = "";
+
+    rows.forEach(item => {
+      const row = document.createElement("tr");
+
+      [
+        item.report_date,
+        item.units,
+        formatMoney(item.sale_revenue),
+        formatMoney(item.direct_profit),
+        formatMoney(item.common_expenses),
+        formatMoney(item.net_profit)
+      ].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Загружено дней: " + rows.length +
+      " | Последняя дата: " + latest.report_date;
 
   } catch (error) {
-    profitElement.textContent = "Ошибка загрузки";
-    dateElement.textContent = error.message;
+    status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
 
 loadNetProfit();
+
   
 let profitPeriod = 30;
 
