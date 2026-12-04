@@ -636,147 +636,7 @@ export default {
         }, { status: 500 });
       }
     }
-       if (url.pathname === "/api/ozon/finance-sync") {
-  try {
-    const requestedDate = url.searchParams.get("date");
-
-const endDate = requestedDate
-  ? new Date(requestedDate + "T00:00:00.000Z")
-  : new Date();
-
-if (!requestedDate) {
-  endDate.setUTCHours(0, 0, 0, 0);
-  endDate.setUTCDate(endDate.getUTCDate() - 1);
-}
-
-if (
-  Number.isNaN(endDate.getTime()) ||
-  (requestedDate &&
-   endDate.toISOString().slice(0, 10) !== requestedDate)
-) {
-  return Response.json({
-    ok: false,
-    error: "Invalid date"
-  }, { status: 400 });
-}
-
-const startDate = new Date(endDate);
-
-    let saved = 0;
-    let totalPages = 0;
-    let datesProcessed = 0;
-    const statements = [];
-
-    for (
-      let day = new Date(startDate);
-      day <= endDate;
-      day.setUTCDate(day.getUTCDate() + 1)
-    ) {
-      const financeDate = day.toISOString().slice(0, 10);
-      datesProcessed++;
-      let lastId = "";
-      let pages = 0;
-
-      do {
-        const response = await fetch(
-          "https://api-seller.ozon.ru/v1/finance/accrual/by-day",
-          {
-            method: "POST",
-            headers: {
-              "Client-Id": env.OZON_CLIENT_ID,
-              "Api-Key": env.OZON_API_KEY,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              date: financeDate,
-              last_id: lastId
-            })
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          return Response.json({
-            ok: false,
-            date: financeDate,
-            status: response.status,
-            error: data,
-            saved_count: saved
-          }, { status: 502 });
-        }
-
-        const accruals = data.accruals || [];
-
-        for (const item of accruals) {
-          statements.push(
-            env.DB.prepare(`
-              INSERT INTO ozon_finance_accruals
-              (shop_key, accrual_id, report_date, total_amount,
-               accrued_category, unit_number, posting_json,
-               item_fees_json, non_item_fee_json,
-               container_fees_json, raw_json, synced_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-              ON CONFLICT(shop_key, accrual_id)
-              DO UPDATE SET
-                report_date = excluded.report_date,
-                total_amount = excluded.total_amount,
-                accrued_category = excluded.accrued_category,
-                unit_number = excluded.unit_number,
-                posting_json = excluded.posting_json,
-                item_fees_json = excluded.item_fees_json,
-                non_item_fee_json = excluded.non_item_fee_json,
-                container_fees_json = excluded.container_fees_json,
-                raw_json = excluded.raw_json,
-                synced_at = CURRENT_TIMESTAMP
-            `).bind(
-              env.OZON_CLIENT_ID,
-              String(item.accrual_id || ""),
-              item.date || financeDate,
-              Number(item.total_amount?.amount || 0),
-              item.accrued_category || "",
-              String(item.unit_number || ""),
-              JSON.stringify(item.posting || null),
-              JSON.stringify(item.item_fees || null),
-              JSON.stringify(item.non_item_fee || null),
-              JSON.stringify(item.container_fees || null),
-              JSON.stringify(item)
-            )
-          );
-        }
-
-        pages++;
-        totalPages++;
-
-        const nextId = data.last_id || "";
-                if (nextId && nextId !== lastId && accruals.length) {
-          lastId = nextId;
-        } else {
-          break;
-        }
-      } while (true);
-    }
-
-    if (statements.length) {
-      await env.DB.batch(statements);
-      saved = statements.length;
-    }
-
-    return Response.json({
-      ok: true,
-      date_from: startDate.toISOString().slice(0, 10),
-      date_to: endDate.toISOString().slice(0, 10),
-      saved_count: saved,
-      total_pages: totalPages,
-      dates_processed: datesProcessed
-    });
-  } catch (error) {
-    return Response.json({
-      ok: false,
-      error: error.message || "Finance synchronization failed"
-    }, { status: 500 });
-  }
-}
+       
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
     const requestedDate = url.searchParams.get("date");
@@ -900,13 +760,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
     }
 
     const accruals = data.accruals || [];
-return Response.json({
-  ok: true,
-  stage: "after_ozon_fetch",
-  date,
-  accruals_count: accruals.length,
-  last_id: data.last_id || null
-});
+
     const statements = accruals.map(item =>
       env.DB.prepare(`
         INSERT INTO ozon_finance_accruals
@@ -980,7 +834,7 @@ for (let i = 0; i < statements.length; i += 10) {
     return Response.json({
       ok: true,
       date: financeDate,
-      saved_count: statements.length,
+      saved_count: saved,
       next_url: nextUrl.toString()
     });
 
