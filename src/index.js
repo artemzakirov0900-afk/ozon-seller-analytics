@@ -816,7 +816,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
         return Response.json({
           ok: true,
           date: financeDate,
-          saved_count: statements.length,
+          saved_count: saved,
           history_complete: true,
           next_url: null
         });
