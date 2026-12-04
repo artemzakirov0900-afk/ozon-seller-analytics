@@ -798,8 +798,8 @@ if (url.pathname === "/api/ozon/finance-sync") {
 
     let saved = 0;
 
-for (let i = 0; i < statements.length; i += 10) {
-  const batch = statements.slice(i, i + 10);
+for (let i = 0; i < statements.length; i += 50) {
+  const batch = statements.slice(i, i + 50);
   await env.DB.batch(batch);
   saved += batch.length;
 }
