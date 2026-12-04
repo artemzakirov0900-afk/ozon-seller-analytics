@@ -673,6 +673,7 @@ const startDate = new Date(endDate);
       day.setUTCDate(day.getUTCDate() + 1)
     ) {
       const financeDate = day.toISOString().slice(0, 10);
+      datesProcessed++;
       let lastId = "";
       let pages = 0;
 
@@ -748,6 +749,34 @@ const startDate = new Date(endDate);
         totalPages++;
 
         const nextId = data.last_id || "";
+                if (nextId && nextId !== lastId && accruals.length) {
+          lastId = nextId;
+        } else {
+          break;
+        }
+      } while (true);
+    }
+
+    if (statements.length) {
+      await env.DB.batch(statements);
+      saved = statements.length;
+    }
+
+    return Response.json({
+      ok: true,
+      date_from: startDate.toISOString().slice(0, 10),
+      date_to: endDate.toISOString().slice(0, 10),
+      saved_count: saved,
+      total_pages: totalPages,
+      dates_processed: datesProcessed
+    });
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message || "Finance synchronization failed"
+    }, { status: 500 });
+  }
+}
 if (url.pathname === "/api/ozon/finance-sync") {
   try {
     const requestedDate = url.searchParams.get("date");
