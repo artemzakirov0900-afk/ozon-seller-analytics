@@ -677,7 +677,7 @@ if (url.pathname === "/api/ozon/finance-sync") {
     }
 
     const lastId = url.searchParams.get("last_id") || "";
-
+await new Promise(resolve => setTimeout(resolve, 1200));
     const response = await fetch(
       "https://api-seller.ozon.ru/v1/finance/accrual/by-day",
       {
