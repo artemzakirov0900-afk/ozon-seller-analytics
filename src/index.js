@@ -29,7 +29,7 @@ export default {
               error: "Invalid period"
             }, { status: 400 });
           }
-
+          
           const start = new Date(today);
           start.setUTCDate(start.getUTCDate() - days + 1);
           dateFrom = start.toISOString().slice(0, 10);
