@@ -305,7 +305,7 @@ if (url.pathname === "/api/profit/products") {
         mp.delivery
 
       ORDER BY f.sku
-        ).bind(
+            `).bind(
       shopKey, dateFrom, dateTo,
       shopKey, dateFrom, dateTo,
       shopKey, dateFrom, dateTo,
