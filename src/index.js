@@ -1568,6 +1568,189 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
   }
 }
 
+if (url.pathname === "/api/ozon/performance-campaign-stats") {
+  try {
+    const campaignIds = url.searchParams.get("campaign_ids")
+      ? url.searchParams.get("campaign_ids").split(",").map(id => id.trim())
+      : ["43187401", "16406386", "32519492"];
+
+    const dateTo = url.searchParams.get("dateTo")
+      || new Date().toISOString().slice(0, 10);
+
+    const startDate = new Date(dateTo + "T00:00:00Z");
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+
+    const dateFrom = url.searchParams.get("dateFrom")
+      || startDate.toISOString().slice(0, 10);
+
+    const skuMap = {
+      "43187401": "2197321113",
+      "16406386": "2194220199",
+      "32519492": "2194220199"
+    };
+
+    const shopKey = "2939702";
+
+    const tokenResponse = await fetch(
+      "https://api-performance.ozon.ru/api/client/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          client_id: env.OZON_PERFORMANCE_CLIENT_ID,
+          client_secret: env.OZON_PERFORMANCE_CLIENT_SECRET,
+          grant_type: "client_credentials"
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok) {
+      return Response.json({
+        ok: false,
+        error: "Performance authorization failed"
+      }, { status: 502 });
+    }
+
+    const params = new URLSearchParams();
+
+    campaignIds.forEach(id => {
+      params.append("campaignIds", id);
+    });
+
+    params.append("dateFrom", dateFrom);
+    params.append("dateTo", dateTo);
+
+    const response = await fetch(
+      `https://api-performance.ozon.ru/api/client/statistics/campaign/product/json?${params.toString()}`,
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return Response.json({
+        ok: false,
+        status: response.status,
+        error: data.message || "Campaign statistics request failed",
+        details: data
+      }, { status: 502 });
+    }
+
+    const rows = data.rows || [];
+    const saved = [];
+
+    const toNumber = value => {
+      if (value === null || value === undefined || value === "") {
+        return 0;
+      }
+      return Number(String(value).replace(/\s/g, "").replace(",", ".")) || 0;
+    };
+
+    for (const row of rows) {
+      const campaignId = String(row.id);
+
+      if (!campaignIds.includes(campaignId)) {
+        continue;
+      }
+
+      const sku = skuMap[campaignId] || null;
+
+      await env.DB.prepare(`
+        INSERT INTO ozon_performance_stats (
+          shop_key,
+          campaign_id,
+          sku,
+          campaign_title,
+          report_date,
+          status,
+          placement,
+          weekly_budget,
+          money_spent,
+          views,
+          clicks,
+          ctr,
+          click_price,
+          orders,
+          orders_money,
+          drr,
+          to_cart,
+          strategy
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(shop_key, campaign_id, report_date)
+        DO UPDATE SET
+          sku = excluded.sku,
+          campaign_title = excluded.campaign_title,
+          status = excluded.status,
+          placement = excluded.placement,
+          weekly_budget = excluded.weekly_budget,
+          money_spent = excluded.money_spent,
+          views = excluded.views,
+          clicks = excluded.clicks,
+          ctr = excluded.ctr,
+          click_price = excluded.click_price,
+          orders = excluded.orders,
+          orders_money = excluded.orders_money,
+          drr = excluded.drr,
+          to_cart = excluded.to_cart,
+          strategy = excluded.strategy,
+          created_at = CURRENT_TIMESTAMP
+      `).bind(
+        shopKey,
+        campaignId,
+        sku,
+        row.title || "",
+        dateTo,
+        row.status || "",
+        row.placement || "",
+        toNumber(row.weeklyBudget),
+        toNumber(row.moneySpent),
+        Math.round(toNumber(row.views)),
+        Math.round(toNumber(row.clicks)),
+        toNumber(row.ctr),
+        toNumber(row.clickPrice),
+        Math.round(toNumber(row.orders)),
+        toNumber(row.ordersMoney),
+        toNumber(row.drr),
+        Math.round(toNumber(row.toCart)),
+        row.strategy || ""
+      ).run();
+
+      saved.push({
+        campaign_id: campaignId,
+        sku,
+        title: row.title
+      });
+    }
+
+    return Response.json({
+      ok: true,
+      date_from: dateFrom,
+      date_to: dateTo,
+      received_count: rows.length,
+      saved_count: saved.length,
+      saved,
+      data
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
 if (url.pathname === "/api/ozon/performance-campaign-objects") {
   try {
     const campaignId = url.searchParams.get("campaign_id");
