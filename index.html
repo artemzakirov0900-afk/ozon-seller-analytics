@@ -374,7 +374,9 @@ async function loadAds() {
     status.textContent = "Ошибка загрузки рекламы: " + error.message;
   }
 }
+const adsButton = document.querySelector('[data-page="ads"]');
 
+adsButton.addEventListener("click", loadAds);
 const profitButton = document.querySelector('[data-page="profit"]');
 
 async function loadProfit() {
