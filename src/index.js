@@ -103,7 +103,83 @@ if (url.pathname === "/api/profit/products") {
             json_extract(n.non_item_fee_json, '$.type_id')
             AS INTEGER
           ) IN (84, 93, 94)
-        GROUP BY pm.sku
+                GROUP BY pm.sku
+      ),
+
+      missing_posting AS (
+        SELECT
+          CAST(json_extract(p.value, '$.sku') AS TEXT) AS sku,
+
+          SUM(
+            CASE
+              WHEN COALESCE(
+                CAST(json_extract(
+                  p.value, '$.commission.sale_price.amount'
+                ) AS REAL), 0
+              ) != 0
+              THEN COALESCE(
+                CAST(json_extract(p.value, '$.quantity') AS REAL), 1
+              )
+              ELSE 0
+            END
+          ) AS units,
+
+          SUM(COALESCE(
+            CAST(json_extract(
+              p.value, '$.commission.sale_price.amount'
+            ) AS REAL), 0
+          )) AS sale_price,
+
+          SUM(COALESCE(
+            CAST(json_extract(
+              p.value, '$.commission.sale_commission.amount'
+            ) AS REAL),
+            CAST(json_extract(
+              p.value, '$.commission.commission.amount'
+            ) AS REAL),
+            0
+          )) AS commission,
+
+          SUM(COALESCE(
+            CAST(json_extract(
+              p.value, '$.commission.bonus.amount'
+            ) AS REAL), 0
+          )) AS bonus,
+
+          SUM(COALESCE(
+            CAST(json_extract(
+              p.value, '$.commission.coinvestment.amount'
+            ) AS REAL), 0
+          )) AS coinvestment,
+
+          SUM(COALESCE(
+            CAST(json_extract(
+              p.value, '$.delivery.total_accrued.amount'
+            ) AS REAL), 0
+          )) AS delivery
+
+        FROM ozon_finance_accruals a,
+             json_each(
+               CASE
+                 WHEN json_valid(a.posting_json)
+                 THEN a.posting_json
+                 ELSE '{"products":[]}'
+               END,
+               '$.products'
+             ) p
+
+        WHERE a.shop_key = ?
+          AND a.accrued_category = 'POSTING'
+          AND a.report_date >= ?
+          AND a.report_date <= ?
+          AND NOT EXISTS (
+            SELECT 1
+            FROM ozon_finance_details d
+            WHERE d.shop_key = a.shop_key
+              AND d.accrual_id = a.accrual_id
+          )
+
+        GROUP BY sku
       )
 
       SELECT
@@ -119,7 +195,7 @@ if (url.pathname === "/api/profit/products") {
           'Название не найдено'
         ) AS product_name,
 
-        SUM(f.quantity) AS units,
+        SUM(f.quantity) + COALESCE(mp.units, 0) AS units,
 
         ROUND(SUM(COALESCE(f.sale_price, 0)), 2)
           AS sale_price,
