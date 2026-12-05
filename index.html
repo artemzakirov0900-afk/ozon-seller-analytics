@@ -286,6 +286,95 @@ document.getElementById(button.dataset.page).classList.add("active");
 document.getElementById("pageTitle").textContent=titles[button.dataset.page];
 });
 });
+  
+async function loadAds() {
+  const status = document.getElementById("adsStatus");
+  const tbody = document.getElementById("adsCampaigns");
+
+  status.textContent = "Загружаем рекламную статистику...";
+  tbody.innerHTML = "";
+
+  const money = value =>
+    Number(value || 0).toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + " ₽";
+
+  const number = value =>
+    Number(value || 0).toLocaleString("ru-RU");
+
+  const percent = value =>
+    (Number(value || 0) * 100).toFixed(2) + "%";
+
+  try {
+    const response = await fetch("/api/ozon/performance-stats");
+    const data = await response.json();
+
+    if (!data.ok) {
+      throw new Error(data.error || "Ошибка загрузки");
+    }
+
+    const totals = data.totals;
+
+    document.getElementById("adsSpend").textContent =
+      money(totals.money_spent);
+
+    document.getElementById("adsViews").textContent =
+      number(totals.views);
+
+    document.getElementById("adsClicks").textContent =
+      number(totals.clicks);
+
+    document.getElementById("adsCtr").textContent =
+      percent(totals.ctr);
+
+    document.getElementById("adsOrders").textContent =
+      number(totals.orders);
+
+    document.getElementById("adsRevenue").textContent =
+      money(totals.orders_money);
+
+    document.getElementById("adsDrr").textContent =
+      Number(totals.drr || 0).toFixed(2) + "%";
+
+    document.getElementById("adsCart").textContent =
+      number(totals.to_cart);
+
+    data.campaigns.forEach(campaign => {
+      const row = document.createElement("tr");
+
+      const values = [
+        campaign.campaign_title,
+        campaign.sku,
+        money(campaign.money_spent),
+        number(campaign.views),
+        number(campaign.clicks),
+        percent(campaign.ctr),
+        money(campaign.click_price),
+        number(campaign.orders),
+        money(campaign.orders_money),
+        Number(campaign.drr || 0).toFixed(2) + "%",
+        number(campaign.to_cart)
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "—";
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Загружено рекламных кампаний: " + data.count +
+      ". Данные получены из Ozon Performance API.";
+
+  } catch (error) {
+    status.textContent = "Ошибка загрузки рекламы: " + error.message;
+  }
+}
+
 const profitButton = document.querySelector('[data-page="profit"]');
 
 async function loadProfit() {
