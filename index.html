@@ -314,7 +314,7 @@ async function loadAds() {
     (Number(value || 0) * 100).toFixed(2) + "%";
 
   try {
-    response = await fetch("/api/ozon/performance-stats");
+    const response = await fetch("/api/ozon/performance-stats");
     const data = await response.json();
 
     if (!data.ok) {
@@ -323,29 +323,15 @@ async function loadAds() {
 
     const totals = data.totals;
 
-    document.getElementById("adsSpend").textContent =
-      money(totals.money_spent);
-
-    document.getElementById("adsViews").textContent =
-      number(totals.views);
-
-    document.getElementById("adsClicks").textContent =
-      number(totals.clicks);
-
-    document.getElementById("adsCtr").textContent =
-      percent(totals.ctr);
-
-    document.getElementById("adsOrders").textContent =
-      number(totals.orders);
-
-    document.getElementById("adsRevenue").textContent =
-      money(totals.orders_money);
-
+    document.getElementById("adsSpend").textContent = money(totals.money_spent);
+    document.getElementById("adsViews").textContent = number(totals.views);
+    document.getElementById("adsClicks").textContent = number(totals.clicks);
+    document.getElementById("adsCtr").textContent = percent(totals.ctr);
+    document.getElementById("adsOrders").textContent = number(totals.orders);
+    document.getElementById("adsRevenue").textContent = money(totals.orders_money);
     document.getElementById("adsDrr").textContent =
       Number(totals.drr || 0).toFixed(2) + "%";
-
-    document.getElementById("adsCart").textContent =
-      number(totals.to_cart);
+    document.getElementById("adsCart").textContent = number(totals.to_cart);
 
     data.campaigns.forEach(campaign => {
       const row = document.createElement("tr");
@@ -384,6 +370,36 @@ async function loadAds() {
 const adsButton = document.querySelector('[data-page="ads"]');
 
 adsButton.addEventListener("click", loadAds);
+  const refreshAdsButton = document.getElementById("refreshAds");
+
+refreshAdsButton.addEventListener("click", async () => {
+  const status = document.getElementById("adsStatus");
+
+  refreshAdsButton.disabled = true;
+  refreshAdsButton.textContent = "Обновляем...";
+
+  status.textContent = "Запрашиваем свежую статистику у Ozon...";
+
+  try {
+    const response = await fetch("/api/ozon/performance-campaign-stats");
+    const result = await response.json();
+
+    if (!result.ok) {
+      throw new Error(result.error || "Ошибка обновления");
+    }
+
+    await loadAds();
+
+    status.textContent =
+      "Данные обновлены. Получено кампаний: " + result.saved_count;
+
+  } catch (error) {
+    status.textContent = "Ошибка обновления: " + error.message;
+  } finally {
+    refreshAdsButton.disabled = false;
+    refreshAdsButton.textContent = "↻ Обновить данные";
+  }
+});
 const profitButton = document.querySelector('[data-page="profit"]');
 
 async function loadProfit() {
