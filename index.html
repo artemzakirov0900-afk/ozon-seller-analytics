@@ -125,7 +125,73 @@ th{color:#8490a2;font-weight:500}
 
 <section class="page" id="positions"><div class="card"><h2>Позиции карточек</h2><table><tr><th>Товар</th><th>Ключевой запрос</th><th>Позиция</th></tr><tr><td>Товар №1</td><td>товар для дома</td><td>12</td></tr><tr><td>Товар №2</td><td>аксессуары</td><td>24</td></tr></table><p class="note">Демонстрационные позиции. Для реального мониторинга потребуется отдельный источник проверки поисковой выдачи.</p></div></section>
 
-<section class="page" id="ads"><div class="card"><h2>Рекламная аналитика</h2><div class="grid"><div><div class="metric">₽38 400</div>Расходы</div><div><div class="metric">12 480</div>Показы</div><div><div class="metric">864</div>Клики</div><div><div class="metric">3,2%</div>CTR</div></div><p class="note">Планируем детализацию расходов по кампаниям, товарам, CPC, CPM, ДРР и ROAS.</p></div></section>
+
+<section class="page" id="ads">
+  <div class="card">
+    <h2>Рекламная аналитика Ozon</h2>
+    <p class="note" id="adsStatus">Загрузка рекламной статистики...</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="metric-label">Расходы на рекламу</div>
+        <div class="metric" id="adsSpend">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Показы</div>
+        <div class="metric" id="adsViews">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Клики</div>
+        <div class="metric" id="adsClicks">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">CTR</div>
+        <div class="metric" id="adsCtr">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Заказы из рекламы</div>
+        <div class="metric" id="adsOrders">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Выручка из рекламы</div>
+        <div class="metric" id="adsRevenue">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">ДРР</div>
+        <div class="metric" id="adsDrr">—</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Добавления в корзину</div>
+        <div class="metric" id="adsCart">—</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Рекламные кампании</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Кампания</th>
+              <th>SKU</th>
+              <th>Расходы</th>
+              <th>Показы</th>
+              <th>Клики</th>
+              <th>CTR</th>
+              <th>CPC</th>
+              <th>Заказы</th>
+              <th>Выручка</th>
+              <th>ДРР</th>
+              <th>Корзина</th>
+            </tr>
+          </thead>
+          <tbody id="adsCampaigns"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
 
 <section class="page" id="finance"><div class="card"><h2>Финансовый отчёт</h2><table><tr><td>Выручка</td><td>₽ 486 250</td></tr><tr><td>Комиссии</td><td>₽ 58 350</td></tr><tr><td>Логистика</td><td>₽ 24 600</td></tr><tr><td>Реклама</td><td>₽ 38 400</td></tr><tr><td>Себестоимость</td><td>₽ 252 300</td></tr><tr><th>Условная прибыль</th><th>₽ 112 600</th></tr></table><p class="note">Финансовые суммы демонстрационные. Расчёт будет уточняться по отчётам Ozon и себестоимости товаров.</p></div></section>
 </section>
