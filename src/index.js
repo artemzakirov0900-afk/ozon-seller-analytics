@@ -1761,9 +1761,20 @@ if (url.pathname === "/api/ozon/performance-campaign-objects") {
   }
 }
 
+
 if (url.pathname === "/api/ozon/performance-stats") {
   try {
     const shopKey = "2939702";
+    const period = url.searchParams.get("period") || "7";
+
+    const periodDays = period === "month"
+      ? Math.ceil(
+          (new Date().setHours(0, 0, 0, 0) -
+           new Date(new Date().getFullYear(), new Date().getMonth(), 1)) / 86400000
+        ) + 1
+      : [7, 30].includes(Number(period))
+        ? Number(period)
+        : 7;
 
     const result = await env.DB.prepare(`
       SELECT
@@ -1783,11 +1794,13 @@ if (url.pathname === "/api/ozon/performance-stats") {
         orders_money,
         drr,
         to_cart,
-        strategy
+        strategy,
+        period_days
       FROM ozon_performance_stats
       WHERE shop_key = ?
+        AND period_days = ?
       ORDER BY report_date DESC, money_spent DESC
-    `).bind(shopKey).all();
+    `).bind(shopKey, periodDays).all();
 
     const rows = result.results || [];
 
@@ -1818,6 +1831,8 @@ if (url.pathname === "/api/ozon/performance-stats") {
 
     return Response.json({
       ok: true,
+      period,
+      period_days: periodDays,
       count: rows.length,
       totals,
       campaigns: rows
@@ -1830,6 +1845,7 @@ if (url.pathname === "/api/ozon/performance-stats") {
     }, { status: 500 });
   }
 }
+
 
     return env.ASSETS.fetch(request);
   }
