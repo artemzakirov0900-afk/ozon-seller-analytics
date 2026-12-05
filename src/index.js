@@ -40,9 +40,7 @@ if (url.pathname === "/api/profit/products") {
     // 1. Расходы ITEM и подтверждённые NON_ITEM по SKU
     const result = await env.DB.prepare(`
       WITH item_expenses AS (
-          ).bind(
-      ...
-    ).all();
+          
         SELECT
           CAST(json_extract(i.value, '$.sku') AS TEXT) AS sku,
           ROUND(SUM(
