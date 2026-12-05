@@ -834,116 +834,149 @@ if (url.pathname === "/api/ozon/finance-types-sync") {
   }
 }
 
-        if (url.pathname === "/api/ozon/finance-details-sync") {
+        
+if (url.pathname === "/api/ozon/finance-details-sync") {
+  try {
+    const shopKey = env.OZON_CLIENT_ID;
+
+    const result = await env.DB.prepare(`
+      SELECT accrual_id, report_date, posting_json
+      FROM ozon_finance_accruals
+      WHERE shop_key = ?
+        AND accrued_category = 'POSTING'
+        AND posting_json IS NOT NULL
+    `).bind(shopKey).all();
+
+    const statements = [];
+
+    let saved = 0;
+    let skippedNoSku = 0;
+    let invalidPostings = 0;
+
+    for (const row of result.results || []) {
+      let posting;
+
       try {
-        const shopKey = env.OZON_CLIENT_ID;
+        posting = JSON.parse(row.posting_json);
+      } catch {
+        invalidPostings++;
+        continue;
+      }
 
-        const result = await env.DB.prepare(`
-          SELECT accrual_id, report_date, posting_json
-          FROM ozon_finance_accruals
-          WHERE shop_key = ?
-            AND accrued_category = 'POSTING'
-            AND posting_json IS NOT NULL
-        `).bind(shopKey).all();
+      const products = Array.isArray(posting.products)
+        ? posting.products
+        : [];
 
-        let saved = 0;
+      for (const product of products) {
+        const sku = String(product.sku || "").trim();
 
-        for (const row of result.results || []) {
-          const posting = JSON.parse(row.posting_json);
-          const products = posting.products || [];
+        if (!sku) {
+          skippedNoSku++;
+          continue;
+        }
 
-          for (const product of products) {
-            const services = product.delivery?.services || [];
+        const services = product.delivery?.services || [];
 
-            let logistics = 0;
-            let lastMile = 0;
-            let otherDelivery = 0;
+        let logistics = 0;
+        let lastMile = 0;
+        let otherDelivery = 0;
 
-            for (const service of services) {
-              const typeId = Number(service.type_id);
-              const amount = Number(service.accrued?.amount || 0);
+        for (const service of services) {
+          const typeId = Number(service.type_id);
+          const amount = Number(service.accrued?.amount || 0);
 
-              if (typeId === 32) {
-                logistics += amount;
-              } else if (typeId === 29) {
-                lastMile += amount;
-              } else {
-                otherDelivery += amount;
-              }
-            }
-
-            const commission = product.commission || {};
-            const deliveryTotal = Number(
-              product.delivery?.total_accrued?.amount || 0
-            );
-
-            await env.DB.prepare(`
-              INSERT INTO ozon_finance_details (
-                shop_key,
-                accrual_id,
-                report_date,
-                sku,
-                quantity,
-                delivery_schema,
-                sale_price,
-                sale_commission,
-                coinvestment,
-                bonus,
-                delivery_total,
-                logistics,
-                last_mile,
-                other_delivery,
-                raw_product_json
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-              ON CONFLICT(shop_key, accrual_id, sku)
-              DO UPDATE SET
-                report_date = excluded.report_date,
-                quantity = excluded.quantity,
-                delivery_schema = excluded.delivery_schema,
-                sale_price = excluded.sale_price,
-                sale_commission = excluded.sale_commission,
-                coinvestment = excluded.coinvestment,
-                bonus = excluded.bonus,
-                delivery_total = excluded.delivery_total,
-                logistics = excluded.logistics,
-                last_mile = excluded.last_mile,
-                other_delivery = excluded.other_delivery,
-                raw_product_json = excluded.raw_product_json,
-                synced_at = CURRENT_TIMESTAMP
-            `).bind(
-              shopKey,
-              String(row.accrual_id),
-              row.report_date,
-              String(product.sku || ""),
-              Number(product.quantity || 0),
-              posting.delivery_schema || "",
-              Number(commission.sale_price?.amount || 0),
-              Number(commission.sale_commission?.amount || 0),
-              Number(commission.coinvestment?.amount || 0),
-              Number(commission.bonus?.amount || 0),
-              deliveryTotal,
-              logistics,
-              lastMile,
-              otherDelivery,
-              JSON.stringify(product)
-            ).run();
-
-            saved++;
+          if (typeId === 32) {
+            logistics += amount;
+          } else if (typeId === 29) {
+            lastMile += amount;
+          } else {
+            otherDelivery += amount;
           }
         }
 
-        return Response.json({
-          ok: true,
-          records_found: (result.results || []).length,
-          details_saved: saved
-        });
-      } catch (error) {
-        return Response.json({
-          ok: false,
-          error: error.message
-        }, { status: 500 });
+        const commission = product.commission || {};
+
+        const deliveryTotal = Number(
+          product.delivery?.total_accrued?.amount || 0
+        );
+
+        statements.push(
+          env.DB.prepare(`
+            INSERT INTO ozon_finance_details (
+              shop_key,
+              accrual_id,
+              report_date,
+              sku,
+              quantity,
+              delivery_schema,
+              sale_price,
+              sale_commission,
+              coinvestment,
+              bonus,
+              delivery_total,
+              logistics,
+              last_mile,
+              other_delivery,
+              raw_product_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(shop_key, accrual_id, sku)
+            DO UPDATE SET
+              report_date = excluded.report_date,
+              quantity = excluded.quantity,
+              delivery_schema = excluded.delivery_schema,
+              sale_price = excluded.sale_price,
+              sale_commission = excluded.sale_commission,
+              coinvestment = excluded.coinvestment,
+              bonus = excluded.bonus,
+              delivery_total = excluded.delivery_total,
+              logistics = excluded.logistics,
+              last_mile = excluded.last_mile,
+              other_delivery = excluded.other_delivery,
+              raw_product_json = excluded.raw_product_json,
+              synced_at = CURRENT_TIMESTAMP
+          `).bind(
+            shopKey,
+            String(row.accrual_id),
+            row.report_date,
+            sku,
+            Number(product.quantity || 0),
+            posting.delivery_schema || "",
+            Number(commission.sale_price?.amount || 0),
+            Number(commission.sale_commission?.amount || 0),
+            Number(commission.coinvestment?.amount || 0),
+            Number(commission.bonus?.amount || 0),
+            deliveryTotal,
+            logistics,
+            lastMile,
+            otherDelivery,
+            JSON.stringify(product)
+          )
+        );
       }
     }
+
+    for (let i = 0; i < statements.length; i += 50) {
+      const batch = statements.slice(i, i + 50);
+      await env.DB.batch(batch);
+      saved += batch.length;
+    }
+
+    return Response.json({
+      ok: true,
+      records_found: (result.results || []).length,
+      details_saved: saved,
+      skipped_no_sku: skippedNoSku,
+      invalid_postings: invalidPostings
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
     if (url.pathname === "/api/ozon/profit-summary") {
   const { results } = await env.DB.prepare(`
     SELECT
