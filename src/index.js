@@ -67,11 +67,12 @@ export default {
           JOIN product_costs c
             ON c.shop_key = f.shop_key
             AND c.sku = f.sku
-          WHERE f.report_date >= ?
-            AND f.report_date <= ?
+          WHERE f.shop_key = ?
+  AND f.report_date >= ?
+  AND f.report_date <= ?
           GROUP BY f.shop_key, f.sku, c.cost_price
           ORDER BY f.sku
-        `).bind(dateFrom, dateTo).all();
+        `).bind(shopKey, dateFrom, dateTo).all();
 
         return Response.json({
           ok: true,
@@ -942,7 +943,11 @@ if (url.pathname === "/api/ozon/finance-details-sync") {
             Number(product.quantity || 0),
             posting.delivery_schema || "",
             Number(commission.sale_price?.amount || 0),
-            Number(commission.sale_commission?.amount || 0),
+            Number(
+  commission.sale_commission?.amount ??
+  commission.commission?.amount ??
+  0
+),
             Number(commission.coinvestment?.amount || 0),
             Number(commission.bonus?.amount || 0),
             deliveryTotal,
