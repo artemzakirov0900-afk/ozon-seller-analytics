@@ -314,7 +314,7 @@ async function loadAds() {
     (Number(value || 0) * 100).toFixed(2) + "%";
 
   try {
-    const response = await fetch("/api/ozon/performance-stats");
+    response = await fetch("/api/ozon/performance-stats");
     const data = await response.json();
 
     if (!data.ok) {
