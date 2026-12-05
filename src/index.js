@@ -1357,8 +1357,8 @@ if (url.pathname === "/api/ozon/finance-details-sync") {
     
     if (url.pathname === "/api/ozon/performance-check") {
       try {
-        const clientId = env.OZON_PERF_CLIENT_ID;
-        const clientSecret = env.OZON_PERF_CLIENT_SECRET;
+        const clientId = env.OZON_PERFORMANCE_CLIENT_ID;
+const clientSecret = env.OZON_PERFORMANCE_CLIENT_SECRET;
 
         if (!clientId || !clientSecret) {
           return Response.json({
