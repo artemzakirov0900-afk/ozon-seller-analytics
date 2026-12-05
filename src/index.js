@@ -1408,6 +1408,80 @@ const clientSecret = env.OZON_PERFORMANCE_CLIENT_SECRET;
       }
     }
 
+    if (url.pathname === "/api/ozon/performance-campaigns") {
+      try {
+        const clientId = env.OZON_PERFORMANCE_CLIENT_ID;
+        const clientSecret = env.OZON_PERFORMANCE_CLIENT_SECRET;
+
+        if (!clientId || !clientSecret) {
+          return Response.json({
+            ok: false,
+            error: "Performance credentials are missing"
+          }, { status: 500 });
+        }
+
+        const tokenResponse = await fetch(
+          "https://api-performance.ozon.ru/api/client/token",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              client_id: clientId,
+              client_secret: clientSecret,
+              grant_type: "client_credentials"
+            })
+          }
+        );
+
+        const tokenData = await tokenResponse.json();
+
+        if (!tokenResponse.ok) {
+          return Response.json({
+            ok: false,
+            error: "Performance authorization failed",
+            status: tokenResponse.status
+          }, { status: 502 });
+        }
+
+        const campaignsResponse = await fetch(
+          "https://api-performance.ozon.ru/api/client/campaign",
+          {
+            method: "GET",
+            headers: {
+              "Authorization": `Bearer ${tokenData.access_token}`,
+              "Accept": "application/json"
+            }
+          }
+        );
+
+        const campaignsData = await campaignsResponse.json();
+
+        if (!campaignsResponse.ok) {
+          return Response.json({
+            ok: false,
+            status: campaignsResponse.status,
+            error: campaignsData.message || "Campaign request failed"
+          }, { status: 502 });
+        }
+
+        return Response.json({
+          ok: true,
+          count: (campaignsData.list || []).length,
+          campaigns: campaignsData.list || []
+        });
+
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: error.message
+        }, { status: 500 });
+      }
+    }
+
+
     return env.ASSETS.fetch(request);
   }
 };
