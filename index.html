@@ -540,9 +540,7 @@ let profitPeriod = 30;
 window.changeProfitPeriod = function(period) {
   profitPeriod = period;
   loadProfitChart();
-loadProfitComparison();
-loadAds();
-</script>
+  loadProfitComparison();
 };
   async function loadProfitComparison() {
   const block = document.getElementById("profitComparison");
