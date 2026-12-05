@@ -10,86 +10,330 @@ export default {
         database: Boolean(env.DB)
       });
     }
-    if (url.pathname === "/api/profit/products") {
-      try {
-        const shopKey = env.OZON_CLIENT_ID;
-        const period = url.searchParams.get("period") || "30";
 
-        const today = new Date();
-        const dateTo = today.toISOString().slice(0, 10);
-        let dateFrom;
+if (url.pathname === "/api/profit/products") {
+  try {
+    const shopKey = env.OZON_CLIENT_ID;
+    const period = url.searchParams.get("period") || "30";
 
-        if (period === "month") {
-          dateFrom = dateTo.slice(0, 7) + "-01";
-        } else {
-          const days = Number(period);
+    const today = new Date();
+    const dateTo = today.toISOString().slice(0, 10);
+    let dateFrom;
 
-          if (![7, 30].includes(days)) {
-            return Response.json({
-              ok: false,
-              error: "Invalid period"
-            }, { status: 400 });
-          }
-          
-          const start = new Date(today);
-          start.setUTCDate(start.getUTCDate() - days + 1);
-          dateFrom = start.toISOString().slice(0, 10);
-        }
+    if (period === "month") {
+      dateFrom = dateTo.slice(0, 7) + "-01";
+    } else {
+      const days = Number(period);
 
-        const result = await env.DB.prepare(`
-          SELECT
-            f.sku,
-            COALESCE(
-  (SELECT MAX(p.name)
-   FROM ozon_product_details p
-   WHERE p.shop_key = f.shop_key
-     AND p.sku = f.sku),
-  'Название не найдено'
-) AS product_name,
-            SUM(f.quantity) AS units,
-            ROUND(SUM(COALESCE(f.sale_price, 0)), 2) AS sale_price,
-            ROUND(SUM(COALESCE(f.sale_commission, 0)), 2) AS commission,
-            ROUND(SUM(COALESCE(f.bonus, 0)), 2) AS bonus,
-            ROUND(SUM(COALESCE(f.coinvestment, 0)), 2) AS coinvestment,
-            ROUND(SUM(COALESCE(f.delivery_total, 0)), 2) AS delivery,
-            c.cost_price AS unit_cost,
-            ROUND(SUM(f.quantity) * c.cost_price, 2) AS total_cost,
-            ROUND(
-              SUM(
-                COALESCE(f.sale_price, 0) +
-                COALESCE(f.sale_commission, 0) +
-                COALESCE(f.bonus, 0) +
-                COALESCE(f.coinvestment, 0) +
-                COALESCE(f.delivery_total, 0)
-              ) - SUM(f.quantity) * c.cost_price,
-              2
-            ) AS result_after_cost
-          FROM ozon_finance_details f
-          JOIN product_costs c
-            ON c.shop_key = f.shop_key
-            AND c.sku = f.sku
-          WHERE f.shop_key = ?
-  AND f.report_date >= ?
-  AND f.report_date <= ?
-          GROUP BY f.shop_key, f.sku, c.cost_price
-          ORDER BY f.sku
-        `).bind(shopKey, dateFrom, dateTo).all();
-
-        return Response.json({
-          ok: true,
-          period: period,
-          date_from: dateFrom,
-          date_to: dateTo,
-          count: result.results.length,
-          products: result.results
-        });
-      } catch (error) {
+      if (![7, 30].includes(days)) {
         return Response.json({
           ok: false,
-          error: error.message
-        }, { status: 500 });
+          error: "Invalid period"
+        }, { status: 400 });
       }
+
+      const start = new Date(today);
+      start.setUTCDate(start.getUTCDate() - days + 1);
+      dateFrom = start.toISOString().slice(0, 10);
     }
+
+    // 1. Расходы ITEM и подтверждённые NON_ITEM по SKU
+    const result = await env.DB.prepare(`
+      WITH item_expenses AS (
+        SELECT
+          CAST(json_extract(i.value, '$.sku') AS TEXT) AS sku,
+          ROUND(SUM(
+            CAST(json_extract(fee.value, '$.accrued.amount') AS REAL)
+          ), 2) AS item_expenses
+        FROM ozon_finance_accruals a,
+             json_each(
+               CASE
+                 WHEN json_valid(a.item_fees_json)
+                 THEN a.item_fees_json
+                 ELSE '{"fees":[]}'
+               END,
+               '$.fees'
+             ) i,
+             json_each(i.value, '$.fees') fee
+        WHERE a.shop_key = ?
+          AND a.accrued_category = 'ITEM'
+          AND a.report_date >= ?
+          AND a.report_date <= ?
+        GROUP BY sku
+      ),
+
+      posting_map AS (
+        SELECT
+          a.unit_number,
+          COUNT(DISTINCT
+            CAST(json_extract(p.value, '$.sku') AS TEXT)
+          ) AS sku_count,
+          MIN(
+            CAST(json_extract(p.value, '$.sku') AS TEXT)
+          ) AS sku
+        FROM ozon_finance_accruals a,
+             json_each(
+               CASE
+                 WHEN json_valid(a.posting_json)
+                 THEN a.posting_json
+                 ELSE '{"products":[]}'
+               END,
+               '$.products'
+             ) p
+        WHERE a.shop_key = ?
+          AND a.accrued_category = 'POSTING'
+          AND a.report_date >= ?
+          AND a.report_date <= ?
+        GROUP BY a.unit_number
+      ),
+
+      linked_non_item AS (
+        SELECT
+          pm.sku,
+          ROUND(SUM(n.total_amount), 2) AS linked_expenses
+        FROM ozon_finance_accruals n
+        JOIN posting_map pm
+          ON pm.unit_number = n.unit_number
+         AND pm.sku_count = 1
+        WHERE n.shop_key = ?
+          AND n.accrued_category = 'NON_ITEM'
+          AND n.report_date >= ?
+          AND n.report_date <= ?
+          AND CAST(
+            json_extract(n.non_item_fee_json, '$.type_id')
+            AS INTEGER
+          ) IN (84, 93, 94)
+        GROUP BY pm.sku
+      )
+
+      SELECT
+        f.sku,
+
+        COALESCE(
+          (
+            SELECT MAX(p.name)
+            FROM ozon_product_details p
+            WHERE p.shop_key = f.shop_key
+              AND p.sku = f.sku
+          ),
+          'Название не найдено'
+        ) AS product_name,
+
+        SUM(f.quantity) AS units,
+
+        ROUND(SUM(COALESCE(f.sale_price, 0)), 2)
+          AS sale_price,
+
+        ROUND(SUM(COALESCE(f.sale_commission, 0)), 2)
+          AS commission,
+
+        ROUND(SUM(COALESCE(f.bonus, 0)), 2)
+          AS bonus,
+
+        ROUND(SUM(COALESCE(f.coinvestment, 0)), 2)
+          AS coinvestment,
+
+        ROUND(SUM(COALESCE(f.delivery_total, 0)), 2)
+          AS delivery,
+
+        c.cost_price AS unit_cost,
+
+        ROUND(SUM(f.quantity) * c.cost_price, 2)
+          AS total_cost,
+
+        ROUND(
+          SUM(
+            COALESCE(f.sale_price, 0) +
+            COALESCE(f.sale_commission, 0) +
+            COALESCE(f.bonus, 0) +
+            COALESCE(f.coinvestment, 0) +
+            COALESCE(f.delivery_total, 0)
+          ) - SUM(f.quantity) * c.cost_price,
+          2
+        ) AS result_after_cost,
+
+        ROUND(COALESCE(ie.item_expenses, 0), 2)
+          AS item_expenses,
+
+        ROUND(COALESCE(ni.linked_expenses, 0), 2)
+          AS linked_non_item_expenses,
+
+        ROUND(
+          SUM(
+            COALESCE(f.sale_price, 0) +
+            COALESCE(f.sale_commission, 0) +
+            COALESCE(f.bonus, 0) +
+            COALESCE(f.coinvestment, 0) +
+            COALESCE(f.delivery_total, 0)
+          ) - SUM(f.quantity) * c.cost_price +
+          COALESCE(ie.item_expenses, 0) +
+          COALESCE(ni.linked_expenses, 0),
+          2
+        ) AS result_after_allocated_expenses
+
+      FROM ozon_finance_details f
+
+      JOIN product_costs c
+        ON c.shop_key = f.shop_key
+       AND c.sku = f.sku
+
+      LEFT JOIN item_expenses ie
+        ON ie.sku = f.sku
+
+      LEFT JOIN linked_non_item ni
+        ON ni.sku = f.sku
+
+      WHERE f.shop_key = ?
+        AND f.report_date >= ?
+        AND f.report_date <= ?
+
+      GROUP BY
+        f.shop_key,
+        f.sku,
+        c.cost_price,
+        ie.item_expenses,
+        ni.linked_expenses
+
+      ORDER BY f.sku
+    `).bind(
+      shopKey, dateFrom, dateTo,
+      shopKey, dateFrom, dateTo,
+      shopKey, dateFrom, dateTo,
+      shopKey, dateFrom, dateTo
+    ).all();
+
+    // 2. Общие расходы магазина по типам NON_ITEM
+    const expenses = await env.DB.prepare(`
+      WITH posting_map AS (
+        SELECT
+          a.unit_number,
+          COUNT(DISTINCT
+            CAST(json_extract(p.value, '$.sku') AS TEXT)
+          ) AS sku_count,
+          MIN(
+            CAST(json_extract(p.value, '$.sku') AS TEXT)
+          ) AS sku
+        FROM ozon_finance_accruals a,
+             json_each(
+               CASE
+                 WHEN json_valid(a.posting_json)
+                 THEN a.posting_json
+                 ELSE '{"products":[]}'
+               END,
+               '$.products'
+             ) p
+        WHERE a.shop_key = ?
+          AND a.accrued_category = 'POSTING'
+          AND a.report_date >= ?
+          AND a.report_date <= ?
+        GROUP BY a.unit_number
+      ),
+
+      linked_by_type AS (
+        SELECT
+          CAST(
+            json_extract(n.non_item_fee_json, '$.type_id')
+            AS INTEGER
+          ) AS type_id,
+          ROUND(SUM(n.total_amount), 2) AS allocated_amount
+        FROM ozon_finance_accruals n
+        JOIN posting_map pm
+          ON pm.unit_number = n.unit_number
+         AND pm.sku_count = 1
+        WHERE n.shop_key = ?
+          AND n.accrued_category = 'NON_ITEM'
+          AND n.report_date >= ?
+          AND n.report_date <= ?
+          AND CAST(
+            json_extract(n.non_item_fee_json, '$.type_id')
+            AS INTEGER
+          ) IN (84, 93, 94)
+        GROUP BY type_id
+      ),
+
+      totals_by_type AS (
+        SELECT
+          CAST(
+            json_extract(non_item_fee_json, '$.type_id')
+            AS INTEGER
+          ) AS type_id,
+          COUNT(*) AS operations,
+          ROUND(SUM(total_amount), 2) AS total_amount
+        FROM ozon_finance_accruals
+        WHERE shop_key = ?
+          AND accrued_category = 'NON_ITEM'
+          AND report_date >= ?
+          AND report_date <= ?
+        GROUP BY type_id
+      )
+
+      SELECT
+        t.type_id,
+        t.operations,
+        t.total_amount,
+        ROUND(COALESCE(l.allocated_amount, 0), 2)
+          AS allocated_to_products,
+        ROUND(
+          t.total_amount - COALESCE(l.allocated_amount, 0),
+          2
+        ) AS store_overhead
+
+      FROM totals_by_type t
+      LEFT JOIN linked_by_type l
+        ON l.type_id = t.type_id
+
+      ORDER BY t.type_id
+    `).bind(
+      shopKey, dateFrom, dateTo,
+      shopKey, dateFrom, dateTo,
+      shopKey, dateFrom, dateTo
+    ).all();
+
+    // 3. Итоговые суммы
+    const products = result.results || [];
+    const storeExpenses = expenses.results || [];
+
+    const productsResult = products.reduce(
+      (sum, p) =>
+        sum + Number(p.result_after_allocated_expenses || 0),
+      0
+    );
+
+    const storeOverhead = storeExpenses.reduce(
+      (sum, e) => sum + Number(e.store_overhead || 0),
+      0
+    );
+
+    const overallResult = Math.round(
+      (productsResult + storeOverhead) * 100
+    ) / 100;
+
+    return Response.json({
+      ok: true,
+      period: period,
+      date_from: dateFrom,
+      date_to: dateTo,
+
+      count: products.length,
+      products: products,
+
+      products_result: Math.round(productsResult * 100) / 100,
+
+      store_expenses: storeExpenses,
+
+      store_overhead: Math.round(storeOverhead * 100) / 100,
+
+      overall_result: overallResult
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
 
     if (url.pathname === "/api/db-check") {
       try {
