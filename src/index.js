@@ -230,8 +230,8 @@ if (url.pathname === "/api/profit/products") {
   2
 ) AS total_cost,
 
-        ROUND(
-          SUM(
+        
+     
                     ROUND(
           SUM(
             COALESCE(f.sale_price, 0) +
