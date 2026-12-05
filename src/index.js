@@ -1737,6 +1737,76 @@ if (url.pathname === "/api/ozon/performance-campaign-objects") {
   }
 }
 
+if (url.pathname === "/api/ozon/performance-stats") {
+  try {
+    const shopKey = "2939702";
+
+    const result = await env.DB.prepare(`
+      SELECT
+        campaign_id,
+        sku,
+        campaign_title,
+        report_date,
+        status,
+        placement,
+        weekly_budget,
+        money_spent,
+        views,
+        clicks,
+        ctr,
+        click_price,
+        orders,
+        orders_money,
+        drr,
+        to_cart,
+        strategy
+      FROM ozon_performance_stats
+      WHERE shop_key = ?
+      ORDER BY report_date DESC, money_spent DESC
+    `).bind(shopKey).all();
+
+    const rows = result.results || [];
+
+    const totals = rows.reduce((sum, row) => {
+      sum.money_spent += Number(row.money_spent || 0);
+      sum.views += Number(row.views || 0);
+      sum.clicks += Number(row.clicks || 0);
+      sum.orders += Number(row.orders || 0);
+      sum.orders_money += Number(row.orders_money || 0);
+      sum.to_cart += Number(row.to_cart || 0);
+      return sum;
+    }, {
+      money_spent: 0,
+      views: 0,
+      clicks: 0,
+      orders: 0,
+      orders_money: 0,
+      to_cart: 0
+    });
+
+    totals.ctr = totals.views
+      ? totals.clicks / totals.views
+      : 0;
+
+    totals.drr = totals.orders_money
+      ? totals.money_spent / totals.orders_money * 100
+      : 0;
+
+    return Response.json({
+      ok: true,
+      count: rows.length,
+      totals,
+      campaigns: rows
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
     return env.ASSETS.fetch(request);
   }
 };
