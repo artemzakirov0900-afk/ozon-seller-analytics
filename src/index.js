@@ -223,16 +223,14 @@ if (url.pathname === "/api/profit/products") {
   COALESCE(mp.delivery, 0), 2
 ) AS delivery,
 
-        c.cost_price AS unit_cost,
+                c.cost_price AS unit_cost,
 
         ROUND(
-  (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price,
-  2
-) AS total_cost,
+          (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price,
+          2
+        ) AS total_cost,
 
-        
-     
-                    ROUND(
+        ROUND(
           SUM(
             COALESCE(f.sale_price, 0) +
             COALESCE(f.sale_commission, 0) +
@@ -248,7 +246,6 @@ if (url.pathname === "/api/profit/products") {
           (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price,
           2
         ) AS result_after_cost,
-            
 
         ROUND(COALESCE(ni.linked_expenses, 0), 2)
           AS linked_non_item_expenses,
