@@ -294,12 +294,22 @@ document.getElementById("pageTitle").textContent=titles[button.dataset.page];
 });
 });
   
+
 async function loadAds() {
   const status = document.getElementById("adsStatus");
   const tbody = document.getElementById("adsCampaigns");
 
   status.textContent = "Загружаем рекламную статистику...";
   tbody.innerHTML = "";
+
+  const periodSelect = document.getElementById("period");
+  const selectedPeriod = periodSelect?.value || "7";
+
+  const period = selectedPeriod === "month"
+    ? "month"
+    : ["7", "30"].includes(String(selectedPeriod))
+      ? String(selectedPeriod)
+      : "7";
 
   const money = value =>
     Number(value || 0).toLocaleString("ru-RU", {
@@ -314,7 +324,10 @@ async function loadAds() {
     (Number(value || 0) * 100).toFixed(2) + "%";
 
   try {
-    const response = await fetch("/api/ozon/performance-stats");
+    const response = await fetch(
+      "/api/ozon/performance-stats?period=" + period
+    );
+
     const data = await response.json();
 
     if (!data.ok) {
@@ -361,12 +374,13 @@ async function loadAds() {
 
     status.textContent =
       "Загружено рекламных кампаний: " + data.count +
-      ". Данные получены из Ozon Performance API.";
+      ". Выбранный период: " + period + ".";
 
   } catch (error) {
     status.textContent = "Ошибка загрузки рекламы: " + error.message;
   }
 }
+
 const adsButton = document.querySelector('[data-page="ads"]');
 
 adsButton.addEventListener("click", loadAds);
