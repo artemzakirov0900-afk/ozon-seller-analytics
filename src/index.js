@@ -1248,6 +1248,60 @@ if (url.pathname === "/api/ozon/finance-details-sync") {
     data: results
   });
 }
+    
+    if (url.pathname === "/api/ozon/performance-check") {
+      try {
+        const clientId = env.OZON_PERF_CLIENT_ID;
+        const clientSecret = env.OZON_PERF_CLIENT_SECRET;
+
+        if (!clientId || !clientSecret) {
+          return Response.json({
+            ok: false,
+            error: "Performance credentials are missing"
+          }, { status: 500 });
+        }
+
+        const response = await fetch(
+          "https://api-performance.ozon.ru/api/client/token",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              client_id: clientId,
+              client_secret: clientSecret,
+              grant_type: "client_credentials"
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          return Response.json({
+            ok: false,
+            status: response.status,
+            error: data.error || data.message || "Authorization failed"
+          }, { status: 502 });
+        }
+
+        return Response.json({
+          ok: true,
+          authenticated: Boolean(data.access_token),
+          expires_in: data.expires_in,
+          token_type: data.token_type
+        });
+
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: error.message
+        }, { status: 500 });
+      }
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
