@@ -1482,6 +1482,76 @@ const clientSecret = env.OZON_PERFORMANCE_CLIENT_SECRET;
     }
 
 
+if (url.pathname === "/api/ozon/performance-campaign-objects") {
+  try {
+    const campaignId = url.searchParams.get("campaign_id");
+
+    if (!campaignId) {
+      return Response.json({
+        ok: false,
+        error: "campaign_id is required"
+      }, { status: 400 });
+    }
+
+    const tokenResponse = await fetch(
+      "https://api-performance.ozon.ru/api/client/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          client_id: env.OZON_PERFORMANCE_CLIENT_ID,
+          client_secret: env.OZON_PERFORMANCE_CLIENT_SECRET,
+          grant_type: "client_credentials"
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok) {
+      return Response.json({
+        ok: false,
+        error: "Performance authorization failed"
+      }, { status: 502 });
+    }
+
+    const response = await fetch(
+      `https://api-performance.ozon.ru/api/client/campaign/${campaignId}/objects`,
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return Response.json({
+        ok: false,
+        status: response.status,
+        error: data.message || "Campaign objects request failed"
+      }, { status: 502 });
+    }
+
+    return Response.json({
+      ok: true,
+      campaign_id: campaignId,
+      data
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
     return env.ASSETS.fetch(request);
   }
 };
