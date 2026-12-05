@@ -40,6 +40,9 @@ if (url.pathname === "/api/profit/products") {
     // 1. Расходы ITEM и подтверждённые NON_ITEM по SKU
     const result = await env.DB.prepare(`
       WITH item_expenses AS (
+          ).bind(
+      ...
+    ).all();
         SELECT
           CAST(json_extract(i.value, '$.sku') AS TEXT) AS sku,
           ROUND(SUM(
@@ -197,51 +200,75 @@ if (url.pathname === "/api/profit/products") {
 
         SUM(f.quantity) + COALESCE(mp.units, 0) AS units,
 
-        ROUND(SUM(COALESCE(f.sale_price, 0)), 2)
-          AS sale_price,
+        ROUND(
+  SUM(COALESCE(f.sale_price, 0)) +
+  COALESCE(mp.sale_price, 0), 2
+) AS sale_price,
 
-        ROUND(SUM(COALESCE(f.sale_commission, 0)), 2)
-          AS commission,
+        ROUND(
+  SUM(COALESCE(f.sale_commission, 0)) +
+  COALESCE(mp.commission, 0), 2
+) AS commission,
 
-        ROUND(SUM(COALESCE(f.bonus, 0)), 2)
-          AS bonus,
+        ROUND(
+  SUM(COALESCE(f.bonus, 0)) +
+  COALESCE(mp.bonus, 0), 2
+) AS bonus,
 
-        ROUND(SUM(COALESCE(f.coinvestment, 0)), 2)
-          AS coinvestment,
+        ROUND(
+  SUM(COALESCE(f.coinvestment, 0)) +
+  COALESCE(mp.coinvestment, 0), 2
+) AS coinvestment,
 
-        ROUND(SUM(COALESCE(f.delivery_total, 0)), 2)
-          AS delivery,
+        ROUND(
+  SUM(COALESCE(f.delivery_total, 0)) +
+  COALESCE(mp.delivery, 0), 2
+) AS delivery,
 
         c.cost_price AS unit_cost,
 
-        ROUND(SUM(f.quantity) * c.cost_price, 2)
-          AS total_cost,
+        ROUND(
+  (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price,
+  2
+) AS total_cost,
 
         ROUND(
+          SUM(
+                    ROUND(
           SUM(
             COALESCE(f.sale_price, 0) +
             COALESCE(f.sale_commission, 0) +
             COALESCE(f.bonus, 0) +
             COALESCE(f.coinvestment, 0) +
             COALESCE(f.delivery_total, 0)
-          ) - SUM(f.quantity) * c.cost_price,
+          ) +
+          COALESCE(mp.sale_price, 0) +
+          COALESCE(mp.commission, 0) +
+          COALESCE(mp.bonus, 0) +
+          COALESCE(mp.coinvestment, 0) +
+          COALESCE(mp.delivery, 0) -
+          (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price,
           2
         ) AS result_after_cost,
-
-        ROUND(COALESCE(ie.item_expenses, 0), 2)
-          AS item_expenses,
+            
 
         ROUND(COALESCE(ni.linked_expenses, 0), 2)
           AS linked_non_item_expenses,
 
-        ROUND(
+                ROUND(
           SUM(
             COALESCE(f.sale_price, 0) +
             COALESCE(f.sale_commission, 0) +
             COALESCE(f.bonus, 0) +
             COALESCE(f.coinvestment, 0) +
             COALESCE(f.delivery_total, 0)
-          ) - SUM(f.quantity) * c.cost_price +
+          ) +
+          COALESCE(mp.sale_price, 0) +
+          COALESCE(mp.commission, 0) +
+          COALESCE(mp.bonus, 0) +
+          COALESCE(mp.coinvestment, 0) +
+          COALESCE(mp.delivery, 0) -
+          (SUM(f.quantity) + COALESCE(mp.units, 0)) * c.cost_price +
           COALESCE(ie.item_expenses, 0) +
           COALESCE(ni.linked_expenses, 0),
           2
@@ -255,23 +282,31 @@ if (url.pathname === "/api/profit/products") {
 
       LEFT JOIN item_expenses ie
         ON ie.sku = f.sku
-
       LEFT JOIN linked_non_item ni
         ON ni.sku = f.sku
+            LEFT JOIN missing_posting mp
+        ON mp.sku = f.sku
 
       WHERE f.shop_key = ?
         AND f.report_date >= ?
         AND f.report_date <= ?
 
-      GROUP BY
+            GROUP BY
         f.shop_key,
         f.sku,
         c.cost_price,
         ie.item_expenses,
-        ni.linked_expenses
+        ni.linked_expenses,
+        mp.units,
+        mp.sale_price,
+        mp.commission,
+        mp.bonus,
+        mp.coinvestment,
+        mp.delivery
 
       ORDER BY f.sku
-    `).bind(
+        ).bind(
+      shopKey, dateFrom, dateTo,
       shopKey, dateFrom, dateTo,
       shopKey, dateFrom, dateTo,
       shopKey, dateFrom, dateTo,
