@@ -1490,14 +1490,36 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
       ? url.searchParams.get("campaign_ids").split(",").map(id => id.trim())
       : ["43187401", "16406386", "32519492"];
 
+        const period = url.searchParams.get("period") || "7";
+
     const dateTo = url.searchParams.get("dateTo")
       || new Date().toISOString().slice(0, 10);
 
-    const startDate = new Date(dateTo + "T00:00:00Z");
-    startDate.setUTCDate(startDate.getUTCDate() - 6);
+    let dateFrom;
 
-    const dateFrom = url.searchParams.get("dateFrom")
-      || startDate.toISOString().slice(0, 10);
+    if (period === "month") {
+      const date = new Date(dateTo + "T00:00:00Z");
+      dateFrom = new Date(Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        1
+      )).toISOString().slice(0, 10);
+    } else {
+      const periodDays = [7, 30].includes(Number(period))
+        ? Number(period)
+        : 7;
+
+      const startDate = new Date(dateTo + "T00:00:00Z");
+      startDate.setUTCDate(startDate.getUTCDate() - (periodDays - 1));
+      dateFrom = startDate.toISOString().slice(0, 10);
+    }
+
+    const periodDays = period === "month"
+      ? Math.ceil(
+          (new Date(dateTo + "T00:00:00Z") -
+           new Date(dateFrom + "T00:00:00Z")) / 86400000
+        ) + 1
+      : Number(period) || 7;
 
     const skuMap = {
       "43187401": "2197321113",
@@ -1582,46 +1604,47 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
       const sku = skuMap[campaignId] || null;
 
       await env.DB.prepare(`
-        INSERT INTO ozon_performance_stats (
-          shop_key,
-          campaign_id,
-          sku,
-          campaign_title,
-          report_date,
-          status,
-          placement,
-          weekly_budget,
-          money_spent,
-          views,
-          clicks,
-          ctr,
-          click_price,
-          orders,
-          orders_money,
-          drr,
-          to_cart,
-          strategy
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(shop_key, campaign_id, report_date)
-        DO UPDATE SET
-          sku = excluded.sku,
-          campaign_title = excluded.campaign_title,
-          status = excluded.status,
-          placement = excluded.placement,
-          weekly_budget = excluded.weekly_budget,
-          money_spent = excluded.money_spent,
-          views = excluded.views,
-          clicks = excluded.clicks,
-          ctr = excluded.ctr,
-          click_price = excluded.click_price,
-          orders = excluded.orders,
-          orders_money = excluded.orders_money,
-          drr = excluded.drr,
-          to_cart = excluded.to_cart,
-          strategy = excluded.strategy,
-          created_at = CURRENT_TIMESTAMP
-      `).bind(
+              INSERT INTO ozon_performance_stats (
+        shop_key,
+        campaign_id,
+        sku,
+        campaign_title,
+        report_date,
+        status,
+        placement,
+        weekly_budget,
+        money_spent,
+        views,
+        clicks,
+        ctr,
+        click_price,
+        orders,
+        orders_money,
+        drr,
+        to_cart,
+        strategy,
+        period_days
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(shop_key, campaign_id, report_date, period_days)
+      DO UPDATE SET
+        sku = excluded.sku,
+        campaign_title = excluded.campaign_title,
+        status = excluded.status,
+        placement = excluded.placement,
+        weekly_budget = excluded.weekly_budget,
+        money_spent = excluded.money_spent,
+        views = excluded.views,
+        clicks = excluded.clicks,
+        ctr = excluded.ctr,
+        click_price = excluded.click_price,
+        orders = excluded.orders,
+        orders_money = excluded.orders_money,
+        drr = excluded.drr,
+        to_cart = excluded.to_cart,
+        strategy = excluded.strategy,
+        created_at = CURRENT_TIMESTAMP
+    `).bind(
         shopKey,
         campaignId,
         sku,
@@ -1639,7 +1662,8 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
         toNumber(row.ordersMoney),
         toNumber(row.drr),
         Math.round(toNumber(row.toCart)),
-        row.strategy || ""
+        row.strategy || "",
+periodDays
       ).run();
 
       saved.push({
