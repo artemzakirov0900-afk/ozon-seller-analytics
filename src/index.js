@@ -1791,6 +1791,7 @@ console.log("PERFORMANCE ROW SAMPLE:", JSON.stringify(rows[0] || {}));
     for (const row of rows) {
       const views = Number(row.views || 0);
       const clicks = Number(row.clicks || 0);
+      const toCart = Number(row.toCart || 0);
       const moneySpent = parseMoney(row.moneySpent);
       const orders = Number(row.orders || 0);
       const ordersMoney = parseMoney(row.ordersMoney);
@@ -1809,20 +1810,22 @@ console.log("PERFORMANCE ROW SAMPLE:", JSON.stringify(rows[0] || {}));
           report_date,
           money_spent,
           views,
-          clicks,
+                    clicks,
+          to_cart,
           ctr,
           orders,
           orders_money,
           drr
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(shop_key, campaign_id, report_date)
         DO UPDATE SET
           sku = excluded.sku,
           campaign_title = excluded.campaign_title,
           money_spent = excluded.money_spent,
           views = excluded.views,
-          clicks = excluded.clicks,
+                    clicks = excluded.clicks,
+          to_cart = excluded.to_cart,
           ctr = excluded.ctr,
           orders = excluded.orders,
           orders_money = excluded.orders_money,
@@ -1835,7 +1838,8 @@ console.log("PERFORMANCE ROW SAMPLE:", JSON.stringify(rows[0] || {}));
         row.date,
         moneySpent,
         views,
-        clicks,
+                clicks,
+        toCart,
         ctr,
         orders,
         ordersMoney,
