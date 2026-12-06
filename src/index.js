@@ -1848,6 +1848,177 @@ if (url.pathname === "/api/ozon/performance-stats") {
 }
 
 
-    return env.ASSETS.fetch(request);
+        return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(controller, env, ctx) {
+    const campaignIds = [
+      "43187401",
+      "16406386",
+      "32519492",
+      "28016692"
+    ];
+
+    const skuMap = {
+      "43187401": "2197321113",
+      "16406386": "2194220199",
+      "32519492": "2194220199",
+      "28016692": "4416694043"
+    };
+
+    const shopKey = "2939702";
+    const periodDays = 30;
+
+    const dateTo = new Date(
+      controller.scheduledTime
+    ).toISOString().slice(0, 10);
+
+    const startDate = new Date(dateTo + "T00:00:00Z");
+    startDate.setUTCDate(
+      startDate.getUTCDate() - 29
+    );
+
+    const dateFrom = startDate.toISOString().slice(0, 10);
+
+    if (!env.OZON_PERFORMANCE_CLIENT_ID ||
+        !env.OZON_PERFORMANCE_CLIENT_SECRET ||
+        !env.DB) {
+      throw new Error("Missing configuration");
+    }
+
+    const tokenResponse = await fetch(
+      "https://api-performance.ozon.ru/api/client/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          client_id: env.OZON_PERFORMANCE_CLIENT_ID,
+          client_secret: env.OZON_PERFORMANCE_CLIENT_SECRET,
+          grant_type: "client_credentials"
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok) {
+      throw new Error("Performance authorization failed");
+    }
+
+    const params = new URLSearchParams();
+
+    campaignIds.forEach(id => {
+      params.append("campaignIds", id);
+    });
+
+    params.append("dateFrom", dateFrom);
+    params.append("dateTo", dateTo);
+
+    const response = await fetch(
+      `https://api-performance.ozon.ru/api/client/statistics/campaign/product/json?${params.toString()}`,
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error("Campaign statistics request failed");
+    }
+
+    const rows = data.rows || [];
+    let saved = 0;
+
+    const toNumber = value => {
+      if (value === null || value === undefined || value === "") {
+        return 0;
+      }
+      return Number(String(value).replace(/\s/g, "").replace(",", ".")) || 0;
+    };
+
+    for (const row of rows) {
+      const campaignId = String(row.id);
+
+      if (!campaignIds.includes(campaignId)) continue;
+
+      await env.DB.prepare(`
+        INSERT INTO ozon_performance_stats (
+          shop_key,
+          campaign_id,
+          sku,
+          campaign_title,
+          report_date,
+          status,
+          placement,
+          weekly_budget,
+          money_spent,
+          views,
+          clicks,
+          ctr,
+          click_price,
+          orders,
+          orders_money,
+          drr,
+          to_cart,
+          strategy,
+          period_days
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(shop_key, campaign_id, report_date, period_days)
+        DO UPDATE SET
+          sku = excluded.sku,
+          campaign_title = excluded.campaign_title,
+          status = excluded.status,
+          placement = excluded.placement,
+          weekly_budget = excluded.weekly_budget,
+          money_spent = excluded.money_spent,
+          views = excluded.views,
+          clicks = excluded.clicks,
+          ctr = excluded.ctr,
+          click_price = excluded.click_price,
+          orders = excluded.orders,
+          orders_money = excluded.orders_money,
+          drr = excluded.drr,
+          to_cart = excluded.to_cart,
+          strategy = excluded.strategy,
+          created_at = CURRENT_TIMESTAMP
+      `).bind(
+        shopKey,
+        campaignId,
+        skuMap[campaignId] || null,
+        row.title || "",
+        dateTo,
+        row.status || "",
+        row.placement || "",
+        toNumber(row.weeklyBudget),
+        toNumber(row.moneySpent),
+        Math.round(toNumber(row.views)),
+        Math.round(toNumber(row.clicks)),
+        toNumber(row.ctr),
+        toNumber(row.clickPrice),
+        Math.round(toNumber(row.orders)),
+        toNumber(row.ordersMoney),
+        toNumber(row.drr),
+        Math.round(toNumber(row.toCart)),
+        row.strategy || "",
+        periodDays
+      ).run();
+
+      saved++;
+    }
+
+    console.log("Advertising Cron completed:", {
+      dateFrom,
+      dateTo,
+      received: rows.length,
+      saved
+    });
   }
 };
