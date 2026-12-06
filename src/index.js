@@ -1778,30 +1778,36 @@ if (url.pathname === "/api/ozon/performance-stats") {
         : 7;
 
     const result = await env.DB.prepare(`
-      SELECT
-        campaign_id,
-        sku,
-        campaign_title,
-        report_date,
-        status,
-        placement,
-        weekly_budget,
-        money_spent,
-        views,
-        clicks,
-        ctr,
-        click_price,
-        orders,
-        orders_money,
-        drr,
-        to_cart,
-        strategy,
-        period_days
+  SELECT
+    campaign_id,
+    sku,
+    campaign_title,
+    report_date,
+    status,
+    placement,
+    weekly_budget,
+    money_spent,
+    views,
+    clicks,
+    ctr,
+    click_price,
+    orders,
+    orders_money,
+    drr,
+    to_cart,
+    strategy,
+    period_days
+  FROM ozon_performance_stats
+  WHERE shop_key = ?
+    AND period_days = ?
+    AND report_date = (
+      SELECT MAX(report_date)
       FROM ozon_performance_stats
       WHERE shop_key = ?
         AND period_days = ?
-      ORDER BY report_date DESC, money_spent DESC
-    `).bind(shopKey, periodDays).all();
+    )
+  ORDER BY money_spent DESC
+`).bind(shopKey, periodDays, shopKey, periodDays).all();
 
     const rows = result.results || [];
 
