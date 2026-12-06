@@ -2028,37 +2028,44 @@ if (url.pathname === "/api/ozon/performance-stats") {
     const result = await env.DB.prepare(`
   SELECT
     campaign_id,
-    sku,
-    campaign_title,
-    report_date,
-    status,
-    placement,
-    weekly_budget,
-    money_spent,
-    views,
-    clicks,
-    ctr,
-    click_price,
-    orders,
-    orders_money,
-    drr,
-    to_cart,
-    strategy,
-    period_days
-  FROM ozon_performance_stats
+    MAX(sku) AS sku,
+    MAX(campaign_title) AS campaign_title,
+    MAX(report_date) AS report_date,
+    MAX(status) AS status,
+    MAX(placement) AS placement,
+    0 AS weekly_budget,
+    SUM(money_spent) AS money_spent,
+    SUM(views) AS views,
+    SUM(clicks) AS clicks,
+    CASE
+      WHEN SUM(views) > 0
+      THEN 1.0 * SUM(clicks) / SUM(views)
+      ELSE 0
+    END AS ctr,
+    CASE
+      WHEN SUM(clicks) > 0
+      THEN SUM(money_spent) / SUM(clicks)
+      ELSE 0
+    END AS click_price,
+    SUM(orders) AS orders,
+    SUM(orders_money) AS orders_money,
+    CASE
+      WHEN SUM(orders_money) > 0
+      THEN SUM(money_spent) / SUM(orders_money) * 100
+      ELSE 0
+    END AS drr,
+    SUM(to_cart) AS to_cart,
+    MAX(strategy) AS strategy,
+    ? AS period_days
+  FROM ozon_performance_daily
   WHERE shop_key = ?
-    AND period_days = ?
-    AND report_date = (
-      SELECT MAX(report_date)
-      FROM ozon_performance_stats
-      WHERE shop_key = ?
-        AND period_days = ?
-    )
+    AND report_date >= date('now', '-' || (? - 1) || ' days')
+   AND report_date <= date('now')
+  GROUP BY campaign_id
   ORDER BY money_spent DESC
-`).bind(shopKey, periodDays, shopKey, periodDays).all();
+`).bind(periodDays, shopKey, periodDays).all();
 
-    const rows = result.results || [];
-
+const rows = result.results || [];
     const totals = rows.reduce((sum, row) => {
       sum.money_spent += Number(row.money_spent || 0);
       sum.views += Number(row.views || 0);
