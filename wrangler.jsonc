@@ -2,6 +2,9 @@
   "name": "ozon-seller-analytics",
   "main": "src/index.js",
   "compatibility_date": "2026-11-27",
+"triggers": {
+  "crons": ["0 9 * * *"]
+},
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
