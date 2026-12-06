@@ -194,6 +194,7 @@ th{color:#8490a2;font-weight:500}
 <th>Конверсия</th>
 <th>Выручка</th>
               <th>ДРР</th>
+             <th>Оценка эффективности</th>
               <th>Корзина</th>
             </tr>
           </thead>
@@ -415,6 +416,11 @@ if (campaign.drr <= 15) {
           : 0),
         money(campaign.orders_money),
         Number(campaign.drr || 0).toFixed(2) + "%",
+campaign.drr <= 15
+  ? "Хорошо"
+  : campaign.drr <= 30
+    ? "Внимание"
+    : "Высокий DRR",
         number(campaign.to_cart)
       ];
 
