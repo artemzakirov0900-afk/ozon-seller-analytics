@@ -1932,7 +1932,85 @@ if (url.pathname === "/api/ozon/performance-campaign-objects") {
   }
 }
 
+if (url.pathname === "/api/ozon/performance-daily-stats") {
+  try {
+    const shopKey = "2939702";
+    const period = url.searchParams.get("period") || "30";
 
+    const dateTo = url.searchParams.get("dateTo")
+      || new Date().toISOString().slice(0, 10);
+
+    let dateFrom;
+
+    if (url.searchParams.get("dateFrom")) {
+      dateFrom = url.searchParams.get("dateFrom");
+    } else if (period === "month") {
+      const date = new Date(dateTo + "T00:00:00Z");
+      dateFrom = new Date(Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        1
+      )).toISOString().slice(0, 10);
+    } else {
+      const days = [7, 30].includes(Number(period))
+        ? Number(period)
+        : 30;
+
+      const date = new Date(dateTo + "T00:00:00Z");
+      date.setUTCDate(date.getUTCDate() - (days - 1));
+      dateFrom = date.toISOString().slice(0, 10);
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT
+        report_date,
+        SUM(money_spent) AS money_spent,
+        SUM(views) AS views,
+        SUM(clicks) AS clicks,
+        SUM(orders) AS orders,
+        SUM(orders_money) AS orders_money,
+        SUM(to_cart) AS to_cart
+      FROM ozon_performance_daily
+      WHERE shop_key = ?
+        AND report_date >= ?
+        AND report_date <= ?
+      GROUP BY report_date
+      ORDER BY report_date ASC
+    `).bind(shopKey, dateFrom, dateTo).all();
+
+    const daily = (result.results || []).map(row => {
+      const views = Number(row.views || 0);
+      const clicks = Number(row.clicks || 0);
+      const moneySpent = Number(row.money_spent || 0);
+      const ordersMoney = Number(row.orders_money || 0);
+
+      return {
+        ...row,
+        ctr: views > 0 ? clicks / views : 0,
+        drr: ordersMoney > 0
+          ? moneySpent / ordersMoney * 100
+          : 0
+      };
+    });
+
+    return Response.json({
+      ok: true,
+      period,
+      date_from: dateFrom,
+      date_to: dateTo,
+      count: daily.length,
+      daily
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+
+    
 if (url.pathname === "/api/ozon/performance-stats") {
   try {
     const shopKey = "2939702";
