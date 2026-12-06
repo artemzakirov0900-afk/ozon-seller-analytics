@@ -1691,8 +1691,27 @@ periodDays
     }, { status: 500 });
   }
 }
-if (url.pathname === "/api/ozon/performance-daily-check") {
+    
+
+if (url.pathname === "/api/ozon/performance-daily-sync") {
   try {
+    const campaignIds = [
+      "43187401",
+      "16406386",
+      "32519492",
+      "28016692"
+    ];
+
+    const dateTo = url.searchParams.get("dateTo")
+      || new Date().toISOString().slice(0, 10);
+
+    const dateFrom = url.searchParams.get("dateFrom")
+      || (() => {
+        const date = new Date(dateTo + "T00:00:00Z");
+        date.setUTCDate(date.getUTCDate() - 6);
+        return date.toISOString().slice(0, 10);
+      })();
+
     const tokenResponse = await fetch(
       "https://api-performance.ozon.ru/api/client/token",
       {
@@ -1711,20 +1730,22 @@ if (url.pathname === "/api/ozon/performance-daily-check") {
 
     const tokenData = await tokenResponse.json();
 
-    if (!tokenResponse.ok) {
+    if (!tokenResponse.ok || !tokenData.access_token) {
       return Response.json({
         ok: false,
-        error: "Authorization failed"
+        error: "Authorization failed",
+        details: tokenData
       }, { status: 502 });
     }
 
     const params = new URLSearchParams();
 
-    ["43187401", "16406386", "32519492", "28016692"]
-      .forEach(id => params.append("campaignIds", id));
+    campaignIds.forEach(id => {
+      params.append("campaignIds", id);
+    });
 
-    params.append("dateFrom", "2026-12-01");
-    params.append("dateTo", "2026-12-06");
+    params.append("dateFrom", dateFrom);
+    params.append("dateTo", dateTo);
 
     const response = await fetch(
       `https://api-performance.ozon.ru/api/client/statistics/daily/json?${params.toString()}`,
@@ -1738,11 +1759,98 @@ if (url.pathname === "/api/ozon/performance-daily-check") {
 
     const raw = await response.text();
 
+    if (!response.ok) {
+      return Response.json({
+        ok: false,
+        status: response.status,
+        error: raw
+      }, { status: 502 });
+    }
+
+    const data = JSON.parse(raw);
+    const rows = data.rows || [];
+
+    const skuMap = {
+      "43187401": "2197321113",
+      "16406386": "2194220199",
+      "32519492": "2194220199",
+      "28016692": "4416694043"
+    };
+
+    const parseMoney = value => {
+      if (typeof value === "number") return value;
+      return Number(
+        String(value || "0")
+          .replace(/\s/g, "")
+          .replace(",", ".")
+      ) || 0;
+    };
+
+    let savedCount = 0;
+
+    for (const row of rows) {
+      const views = Number(row.views || 0);
+      const clicks = Number(row.clicks || 0);
+      const moneySpent = parseMoney(row.moneySpent);
+      const orders = Number(row.orders || 0);
+      const ordersMoney = parseMoney(row.ordersMoney);
+
+      const ctr = views > 0 ? clicks / views : 0;
+      const drr = ordersMoney > 0
+        ? moneySpent / ordersMoney * 100
+        : 0;
+
+      await env.DB.prepare(`
+        INSERT INTO ozon_performance_daily (
+          shop_key,
+          campaign_id,
+          sku,
+          campaign_title,
+          report_date,
+          money_spent,
+          views,
+          clicks,
+          ctr,
+          orders,
+          orders_money,
+          drr
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(shop_key, campaign_id, report_date)
+        DO UPDATE SET
+          sku = excluded.sku,
+          campaign_title = excluded.campaign_title,
+          money_spent = excluded.money_spent,
+          views = excluded.views,
+          clicks = excluded.clicks,
+          ctr = excluded.ctr,
+          orders = excluded.orders,
+          orders_money = excluded.orders_money,
+          drr = excluded.drr
+      `).bind(
+        "2939702",
+        String(row.id),
+        skuMap[String(row.id)] || null,
+        row.title || "",
+        row.date,
+        moneySpent,
+        views,
+        clicks,
+        ctr,
+        orders,
+        ordersMoney,
+        drr
+      ).run();
+
+      savedCount++;
+    }
+
     return Response.json({
-      ok: response.ok,
-      status: response.status,
-      content_type: response.headers.get("content-type"),
-      data: raw
+      ok: true,
+      date_from: dateFrom,
+      date_to: dateTo,
+      received_count: rows.length,
+      saved_count: savedCount
     });
 
   } catch (error) {
@@ -1752,6 +1860,7 @@ if (url.pathname === "/api/ozon/performance-daily-check") {
     }, { status: 500 });
   }
 }
+
     
 if (url.pathname === "/api/ozon/performance-campaign-objects") {
   try {
