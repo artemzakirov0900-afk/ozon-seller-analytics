@@ -464,6 +464,7 @@ campaign.drr <= 15
 const adsButton = document.querySelector('[data-page="ads"]');
 
 adsButton.addEventListener("click", loadAds);
+ adsButton.addEventListener("click", loadAdsDailyChart);
   document.getElementById("period").addEventListener("change", () => {
   const adsPage = document.getElementById("ads");
   if (adsPage.classList.contains("active")) {
@@ -501,6 +502,100 @@ const response = await fetch("/api/ozon/performance-campaign-stats?period=" + se
     refreshAdsButton.textContent = "↻ Обновить данные";
   }
 });
+
+ async function loadAdsDailyChart() {
+  const status = document.getElementById("adsDailyStatus");
+  const chart = document.getElementById("adsDailyChart");
+  const periodSelect = document.getElementById("adsDailyPeriod");
+
+  const period = periodSelect?.value || "30";
+
+  status.textContent = "Загружаем дневную статистику...";
+  chart.innerHTML = "";
+
+  try {
+    const response = await fetch(
+      "/api/ozon/performance-daily-stats?period=" + period
+    );
+
+    const data = await response.json();
+
+    if (!data.ok) {
+      throw new Error(data.error || "Ошибка загрузки");
+    }
+
+    if (!data.daily || data.daily.length === 0) {
+      status.textContent = "Пока нет дневной статистики.";
+      return;
+    }
+
+    const maxSpend = Math.max(
+      ...data.daily.map(day => Number(day.money_spent || 0))
+    );
+
+    data.daily.forEach(day => {
+      const spend = Number(day.money_spent || 0);
+
+      const row = document.createElement("div");
+      row.style.marginBottom = "14px";
+
+      const header = document.createElement("div");
+      header.style.display = "flex";
+      header.style.justifyContent = "space-between";
+      header.style.gap = "10px";
+      header.style.marginBottom = "5px";
+
+      const date = document.createElement("span");
+      date.textContent = day.report_date;
+
+      const value = document.createElement("strong");
+      value.textContent = spend.toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " ₽";
+
+      header.appendChild(date);
+      header.appendChild(value);
+
+      const track = document.createElement("div");
+      track.style.width = "100%";
+      track.style.height = "16px";
+      track.style.background = "#e8edf3";
+      track.style.borderRadius = "8px";
+      track.style.overflow = "hidden";
+
+      const bar = document.createElement("div");
+      bar.style.height = "100%";
+      bar.style.width =
+        (maxSpend > 0 ? spend / maxSpend * 100 : 0) + "%";
+      bar.style.background = "#005bff";
+      bar.style.borderRadius = "8px";
+
+      track.appendChild(bar);
+
+      const orders = document.createElement("div");
+      orders.textContent = "Заказов: " + Number(day.orders || 0);
+      orders.style.fontSize = "12px";
+      orders.style.color = "#666";
+      orders.style.marginTop = "4px";
+
+      row.appendChild(header);
+      row.appendChild(track);
+      row.appendChild(orders);
+
+      chart.appendChild(row);
+    });
+
+    status.textContent =
+      "Дней в графике: " + data.count +
+      ". Показаны расходы и заказы по дням.";
+
+  } catch (error) {
+    status.textContent =
+      "Ошибка загрузки графика: " + error.message;
+  }
+}
+ document.getElementById("adsDailyPeriod").addEventListener("change", loadAdsDailyChart);
 const profitButton = document.querySelector('[data-page="profit"]');
 
 async function loadProfit() {
