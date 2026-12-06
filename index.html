@@ -350,7 +350,7 @@ async function loadAds() {
 
   try {
     const response = await fetch(
-      "/api/ozon/performance-stats?period=" + period
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-stats?period=" + period
     );
 
     const data = await response.json();
@@ -483,14 +483,14 @@ refreshAdsButton.addEventListener("click", async () => {
 
   try {
     const selectedPeriod = document.getElementById("period").value || "7";
-const response = await fetch("/api/ozon/performance-campaign-stats?period=" + selectedPeriod);
+const response = await fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-campaign-stats?period=" + selectedPeriod);
     const result = await response.json();
 
     if (!result.ok) {
       throw new Error(result.error || "Ошибка обновления");
     }
 
-    await fetch("/api/ozon/performance-daily-sync");
+    await fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-daily-sync");
 await loadAds();
 await loadAdsDailyChart();
 
@@ -517,7 +517,7 @@ await loadAdsDailyChart();
 
   try {
     const response = await fetch(
-      "/api/ozon/performance-daily-stats?period=" + period
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-daily-stats?period=" + period
     );
 
     const data = await response.json();
