@@ -490,7 +490,9 @@ const response = await fetch("/api/ozon/performance-campaign-stats?period=" + se
       throw new Error(result.error || "Ошибка обновления");
     }
 
-    await loadAds();
+    await fetch("/api/ozon/performance-daily-sync");
+await loadAds();
+await loadAdsDailyChart();
 
     status.textContent =
       "Данные обновлены. Получено кампаний: " + result.saved_count;
