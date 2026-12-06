@@ -405,7 +405,8 @@ refreshAdsButton.addEventListener("click", async () => {
   status.textContent = "Запрашиваем свежую статистику у Ozon...";
 
   try {
-    const response = await fetch("/api/ozon/performance-campaign-stats");
+    const selectedPeriod = document.getElementById("period").value || "7";
+const response = await fetch("/api/ozon/performance-campaign-stats?period=" + selectedPeriod);
     const result = await response.json();
 
     if (!result.ok) {
