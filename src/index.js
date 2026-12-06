@@ -1488,7 +1488,7 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
   try {
     const campaignIds = url.searchParams.get("campaign_ids")
       ? url.searchParams.get("campaign_ids").split(",").map(id => id.trim())
-      : ["43187401", "16406386", "32519492"];
+      : ["43187401", "16406386", "32519492", "28016692"];
 
         const period = url.searchParams.get("period") || "7";
 
@@ -1522,11 +1522,12 @@ if (url.pathname === "/api/ozon/performance-campaign-stats") {
       : Number(period) || 7;
 
     const skuMap = {
-      "43187401": "2197321113",
-      "16406386": "2194220199",
-      "32519492": "2194220199"
-    };
-
+  "43187401": "2197321113",
+  "16406386": "2194220199",
+  "32519492": "2194220199",
+  "28016692": "4416694043"
+};
+      
     const shopKey = "2939702";
 
     const tokenResponse = await fetch(
