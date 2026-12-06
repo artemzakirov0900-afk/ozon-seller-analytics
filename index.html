@@ -496,8 +496,8 @@ const response = await fetch(
 await loadAds();
 await loadAdsDailyChart();
 
-    status.textContent =
-  "Данные обновлены. Получено кампаний: " + result.campaigns.length;
+  status.textContent =
+  "Данные обновлены. Получено кампаний: " + result.received_count;
   } catch (error) {
     status.textContent = "Ошибка обновления: " + error.message;
   } finally {
