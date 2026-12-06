@@ -351,10 +351,51 @@ async function loadAds() {
       Number(totals.drr || 0).toFixed(2) + "%";
     document.getElementById("adsCart").textContent = number(totals.to_cart);
 
-    data.campaigns.forEach(campaign => {
+    const groupedCampaigns = Object.values(
+  data.campaigns.reduce((groups, campaign) => {
+    const key = campaign.campaign_id;
+
+    if (!groups[key]) {
+      groups[key] = {
+        ...campaign,
+        money_spent: 0,
+        views: 0,
+        clicks: 0,
+        orders: 0,
+        orders_money: 0,
+        to_cart: 0
+      };
+    }
+
+    groups[key].money_spent += Number(campaign.money_spent || 0);
+    groups[key].views += Number(campaign.views || 0);
+    groups[key].clicks += Number(campaign.clicks || 0);
+    groups[key].orders += Number(campaign.orders || 0);
+    groups[key].orders_money += Number(campaign.orders_money || 0);
+    groups[key].to_cart += Number(campaign.to_cart || 0);
+
+    return groups;
+  }, {})
+);
+
+groupedCampaigns.forEach(campaign => {
+  campaign.ctr = campaign.views
+    ? campaign.clicks / campaign.views
+    : 0;
+
+  campaign.click_price = campaign.clicks
+    ? campaign.money_spent / campaign.clicks
+    : 0;
+
+ 
+  campaign.drr = campaign.orders_money
+    ? campaign.money_spent / campaign.orders_money * 100
+    : 0;
+
+ 
       const row = document.createElement("tr");
 
-      const values = [
+            const values = [
         campaign.campaign_title,
         campaign.sku,
         money(campaign.money_spent),
@@ -363,10 +404,10 @@ async function loadAds() {
         percent(campaign.ctr),
         money(campaign.click_price),
         number(campaign.orders),
-percent(campaign.clicks
-  ? campaign.orders / campaign.clicks
-  : 0),
-money(campaign.orders_money),
+        percent(campaign.clicks
+          ? campaign.orders / campaign.clicks
+          : 0),
+        money(campaign.orders_money),
         Number(campaign.drr || 0).toFixed(2) + "%",
         number(campaign.to_cart)
       ];
@@ -381,7 +422,7 @@ money(campaign.orders_money),
     });
 
     status.textContent =
-      "Загружено рекламных кампаний: " + data.count +
+      "Загружено рекламных кампаний: " + groupedCampaigns.length +
       ". Выбранный период: " + period + ".";
 
   } catch (error) {
