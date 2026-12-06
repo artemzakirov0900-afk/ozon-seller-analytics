@@ -69,7 +69,11 @@ th{color:#8490a2;font-weight:500}
 <div class="demo">⚠ ДЕМО-РЕЖИМ: показатели тестовые. Реальные данные появятся после подключения Ozon Seller API.</div>
 <div class="toolbar">
 <div><h1 id="pageTitle">Главная панель</h1><div class="sub">Аналитика вашего магазина Ozon</div></div>
-<select id="period"><option>Последние 7 дней</option><option>Последние 30 дней</option><option>Текущий месяц</option></select>
+ <select id="period">
+  <option value="7">Последние 7 дней</option>
+  <option value="30">Последние 30 дней</option>
+  <option value="month">Текущий месяц</option>
+</select>
 </div>
 
 <section class="page active" id="home">
@@ -384,6 +388,12 @@ async function loadAds() {
 const adsButton = document.querySelector('[data-page="ads"]');
 
 adsButton.addEventListener("click", loadAds);
+  document.getElementById("period").addEventListener("change", () => {
+  const adsPage = document.getElementById("ads");
+  if (adsPage.classList.contains("active")) {
+    loadAds();
+  }
+});
   const refreshAdsButton = document.getElementById("refreshAds");
 
 refreshAdsButton.addEventListener("click", async () => {
