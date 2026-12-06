@@ -394,7 +394,13 @@ groupedCampaigns.forEach(campaign => {
 
  
       const row = document.createElement("tr");
-
+if (campaign.drr <= 15) {
+  row.style.backgroundColor = "#e8f5e9";
+} else if (campaign.drr <= 30) {
+  row.style.backgroundColor = "#fff8e1";
+} else {
+  row.style.backgroundColor = "#ffebee";
+}
             const values = [
         campaign.campaign_title,
         campaign.sku,
