@@ -1854,7 +1854,8 @@ console.log("PERFORMANCE ROW SAMPLE:", JSON.stringify(rows[0] || {}));
       date_from: dateFrom,
       date_to: dateTo,
       received_count: rows.length,
-      saved_count: savedCount
+      saved_count: savedCount,
+sample: rows[0] || null
     });
 
   } catch (error) {
