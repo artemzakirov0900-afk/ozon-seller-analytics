@@ -178,6 +178,25 @@ th{color:#8490a2;font-weight:500}
     </div>
 
     <div class="section">
+<div class="section">
+ 
+  <h2>Динамика рекламы по дням</h2>
+  <p class="note">Расходы и заказы за выбранный период</p>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+    <div>
+      <div class="metric-label">Период</div>
+      <select id="adsDailyPeriod">
+        <option value="7">Последние 7 дней</option>
+        <option value="30" selected>Последние 30 дней</option>
+        <option value="month">Текущий месяц</option>
+      </select>
+    </div>
+  </div>
+  <div id="adsDailyStatus" class="note">Загрузка дневной статистики...</div>
+  <div id="adsDailyChart" style="width:100%;overflow-x:auto"></div>
+</div>
+     
+     <div class="section">
       <h2>Рекламные кампании</h2>
       <div style="overflow-x:auto">
         <table>
