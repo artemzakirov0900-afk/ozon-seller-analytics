@@ -371,90 +371,58 @@ async function loadAds() {
       Number(totals.drr || 0).toFixed(2) + "%";
     document.getElementById("adsCart").textContent = number(totals.to_cart);
 
-    const groupedCampaigns = Object.values(
-  data.campaigns.reduce((groups, campaign) => {
-    const key = campaign.campaign_id;
+    const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
 
-    if (!groups[key]) {
-      groups[key] = {
-        ...campaign,
-        money_spent: 0,
-        views: 0,
-        clicks: 0,
-        orders: 0,
-        orders_money: 0,
-        to_cart: 0
-      };
-    }
+campaigns.forEach(campaign => {
+  const views = Number(campaign.views || 0);
+  const clicks = Number(campaign.clicks || 0);
+  const spent = Number(campaign.money_spent || 0);
+  const orders = Number(campaign.orders || 0);
+  const revenue = Number(campaign.orders_money || 0);
+  const carts = Number(campaign.to_cart || 0);
 
-    groups[key].money_spent += Number(campaign.money_spent || 0);
-    groups[key].views += Number(campaign.views || 0);
-    groups[key].clicks += Number(campaign.clicks || 0);
-    groups[key].orders += Number(campaign.orders || 0);
-    groups[key].orders_money += Number(campaign.orders_money || 0);
-    groups[key].to_cart += Number(campaign.to_cart || 0);
+  const ctr = views ? clicks / views : 0;
+  const cpc = clicks ? spent / clicks : 0;
+  const drr = revenue ? spent / revenue * 100 : 0;
 
-    return groups;
-  }, {})
-);
+  const row = document.createElement("tr");
 
-groupedCampaigns.forEach(campaign => {
-  campaign.ctr = campaign.views
-    ? campaign.clicks / campaign.views
-    : 0;
+  if (drr <= 15) {
+    row.style.backgroundColor = "#e8f5e9";
+  } else if (drr <= 30) {
+    row.style.backgroundColor = "#fff8e1";
+  } else {
+    row.style.backgroundColor = "#ffebee";
+  }
 
-  campaign.click_price = campaign.clicks
-    ? campaign.money_spent / campaign.clicks
-    : 0;
+  const values = [
+    campaign.campaign_title || "Без названия",
+    campaign.sku || "—",
+    money(spent),
+    number(views),
+    number(clicks),
+    percent(ctr),
+    money(cpc),
+    number(orders),
+    percent(clicks ? orders / clicks : 0),
+    money(revenue),
+    drr.toFixed(2) + "%",
+    drr <= 15 ? "Хорошо" : drr <= 30 ? "Внимание" : "Высокий DRR",
+    number(carts)
+  ];
 
- 
-  campaign.drr = campaign.orders_money
-    ? campaign.money_spent / campaign.orders_money * 100
-    : 0;
+  values.forEach(value => {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+  });
 
- 
-      const row = document.createElement("tr");
-if (campaign.drr <= 15) {
-  row.style.backgroundColor = "#e8f5e9";
-} else if (campaign.drr <= 30) {
-  row.style.backgroundColor = "#fff8e1";
-} else {
-  row.style.backgroundColor = "#ffebee";
-}
-            const values = [
-        campaign.campaign_title,
-        campaign.sku,
-        money(campaign.money_spent),
-        number(campaign.views),
-        number(campaign.clicks),
-        percent(campaign.ctr),
-        money(campaign.click_price),
-        number(campaign.orders),
-        percent(campaign.clicks
-          ? campaign.orders / campaign.clicks
-          : 0),
-        money(campaign.orders_money),
-        Number(campaign.drr || 0).toFixed(2) + "%",
-campaign.drr <= 15
-  ? "Хорошо"
-  : campaign.drr <= 30
-    ? "Внимание"
-    : "Высокий DRR",
-        number(campaign.to_cart)
-      ];
+  tbody.appendChild(row);
+});
 
-      values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value ?? "—";
-        row.appendChild(cell);
-      });
-
-      tbody.appendChild(row);
-    });
-
-    status.textContent =
-      "Загружено рекламных кампаний: " + groupedCampaigns.length +
-      ". Выбранный период: " + period + ".";
+status.textContent =
+  "Загружено рекламных кампаний: " + campaigns.length +
+  ". Выбранный период: " + period + ".";
 
   } catch (error) {
     status.textContent = "Ошибка загрузки рекламы: " + error.message;
