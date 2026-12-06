@@ -2190,6 +2190,90 @@ if (url.pathname === "/api/ozon/performance-stats") {
       saved++;
     }
 
+    const dailyResponse = await fetch(
+      `https://api-performance.ozon.ru/api/client/statistics/daily/json?${params.toString()}`,
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const dailyData = await dailyResponse.json();
+
+    if (!dailyResponse.ok) {
+      throw new Error("Daily statistics request failed");
+    }
+
+    const dailyRows = dailyData.rows || [];
+    let dailySaved = 0;
+
+    for (const row of dailyRows) {
+      const campaignId = String(row.id);
+      if (!campaignIds.includes(campaignId)) continue;
+
+      const views = Math.round(toNumber(row.views));
+      const clicks = Math.round(toNumber(row.clicks));
+      const moneySpent = toNumber(row.moneySpent);
+      const orders = Math.round(toNumber(row.orders));
+      const ordersMoney = toNumber(row.ordersMoney);
+
+      const ctr = views > 0 ? clicks / views : 0;
+      const drr = ordersMoney > 0
+        ? moneySpent / ordersMoney * 100
+        : 0;
+
+      await env.DB.prepare(`
+        INSERT INTO ozon_performance_daily (
+          shop_key,
+          campaign_id,
+          sku,
+          campaign_title,
+          report_date,
+          money_spent,
+          views,
+          clicks,
+          ctr,
+          orders,
+          orders_money,
+          drr
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(shop_key, campaign_id, report_date)
+        DO UPDATE SET
+          sku = excluded.sku,
+          campaign_title = excluded.campaign_title,
+          money_spent = excluded.money_spent,
+          views = excluded.views,
+          clicks = excluded.clicks,
+          ctr = excluded.ctr,
+          orders = excluded.orders,
+          orders_money = excluded.orders_money,
+          drr = excluded.drr
+      `).bind(
+        shopKey,
+        campaignId,
+        skuMap[campaignId] || null,
+        row.title || "",
+        row.date,
+        moneySpent,
+        views,
+        clicks,
+        ctr,
+        orders,
+        ordersMoney,
+        drr
+      ).run();
+
+      dailySaved++;
+    }
+
+    console.log("Daily advertising Cron completed:", {
+      received: dailyRows.length,
+      saved: dailySaved
+    });
+
     console.log("Advertising Cron completed:", {
       dateFrom,
       dateTo,
