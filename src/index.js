@@ -2030,45 +2030,82 @@ if (url.pathname === "/api/ozon/performance-stats") {
         ? Number(period)
         : 7;
 
-    const result = await env.DB.prepare(`
+    
+const result = await env.DB.prepare(`
+  WITH daily AS (
+    SELECT
+      campaign_id,
+      MAX(sku) AS sku,
+      MAX(campaign_title) AS campaign_title,
+      MAX(report_date) AS report_date,
+      MAX(status) AS status,
+      MAX(placement) AS placement,
+      SUM(money_spent) AS money_spent,
+      SUM(views) AS views,
+      SUM(clicks) AS clicks,
+      SUM(orders) AS orders,
+      SUM(orders_money) AS orders_money,
+      MAX(strategy) AS strategy
+    FROM ozon_performance_daily
+    WHERE shop_key = ?
+      AND report_date >= date('now', '-' || (? - 1) || ' days')
+      AND report_date <= date('now')
+    GROUP BY campaign_id
+  ),
+  cart AS (
+    SELECT campaign_id, to_cart
+    FROM (
+      SELECT
+        campaign_id,
+        to_cart,
+        ROW_NUMBER() OVER (
+          PARTITION BY campaign_id
+          ORDER BY report_date DESC
+        ) AS rn
+      FROM ozon_performance_stats
+      WHERE shop_key = ?
+        AND period_days = ?
+        AND report_date <= date('now')
+    )
+    WHERE rn = 1
+  )
   SELECT
-    campaign_id,
-    MAX(sku) AS sku,
-    MAX(campaign_title) AS campaign_title,
-    MAX(report_date) AS report_date,
-    MAX(status) AS status,
-    MAX(placement) AS placement,
+    daily.campaign_id,
+    daily.sku,
+    daily.campaign_title,
+    daily.report_date,
+    daily.status,
+    daily.placement,
     0 AS weekly_budget,
-    SUM(money_spent) AS money_spent,
-    SUM(views) AS views,
-    SUM(clicks) AS clicks,
+    daily.money_spent,
+    daily.views,
+    daily.clicks,
     CASE
-      WHEN SUM(views) > 0
-      THEN 1.0 * SUM(clicks) / SUM(views)
+      WHEN daily.views > 0
+      THEN 1.0 * daily.clicks / daily.views
       ELSE 0
     END AS ctr,
     CASE
-      WHEN SUM(clicks) > 0
-      THEN SUM(money_spent) / SUM(clicks)
+      WHEN daily.clicks > 0
+      THEN daily.money_spent / daily.clicks
       ELSE 0
     END AS click_price,
-    SUM(orders) AS orders,
-    SUM(orders_money) AS orders_money,
+    daily.orders,
+    daily.orders_money,
     CASE
-      WHEN SUM(orders_money) > 0
-      THEN SUM(money_spent) / SUM(orders_money) * 100
+      WHEN daily.orders_money > 0
+      THEN daily.money_spent / daily.orders_money * 100
       ELSE 0
     END AS drr,
-    SUM(to_cart) AS to_cart,
-    MAX(strategy) AS strategy,
+    COALESCE(cart.to_cart, 0) AS to_cart,
+    daily.strategy,
     ? AS period_days
-  FROM ozon_performance_daily
-  WHERE shop_key = ?
-    AND report_date >= date('now', '-' || (? - 1) || ' days')
-   AND report_date <= date('now')
-  GROUP BY campaign_id
-  ORDER BY money_spent DESC
-`).bind(periodDays, shopKey, periodDays).all();
+  FROM daily
+  LEFT JOIN cart ON cart.campaign_id = daily.campaign_id
+  ORDER BY daily.money_spent DESC
+`).bind(shopKey, periodDays, shopKey, periodDays, periodDays).all();
+
+
 
 const rows = result.results || [];
     const totals = rows.reduce((sum, row) => {
