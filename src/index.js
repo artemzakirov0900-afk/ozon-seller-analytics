@@ -1708,7 +1708,7 @@ if (url.pathname === "/api/ozon/performance-daily-sync") {
     const dateFrom = url.searchParams.get("dateFrom")
       || (() => {
         const date = new Date(dateTo + "T00:00:00Z");
-        date.setUTCDate(date.getUTCDate() - 6);
+        date.setUTCDate(date.getUTCDate() - 29);
         return date.toISOString().slice(0, 10);
       })();
 
