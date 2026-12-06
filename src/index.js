@@ -1769,7 +1769,7 @@ if (url.pathname === "/api/ozon/performance-daily-sync") {
 
     const data = JSON.parse(raw);
     const rows = data.rows || [];
-
+console.log("PERFORMANCE ROW SAMPLE:", JSON.stringify(rows[0] || {}));
     const skuMap = {
       "43187401": "2197321113",
       "16406386": "2194220199",
