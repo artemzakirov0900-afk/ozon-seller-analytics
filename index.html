@@ -497,8 +497,7 @@ await loadAds();
 await loadAdsDailyChart();
 
     status.textContent =
-      "Данные обновлены. Получено кампаний: " + result.saved_count;
-
+  "Данные обновлены. Получено кампаний: " + result.campaigns.length;
   } catch (error) {
     status.textContent = "Ошибка обновления: " + error.message;
   } finally {
