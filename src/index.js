@@ -1691,7 +1691,68 @@ periodDays
     }, { status: 500 });
   }
 }
+if (url.pathname === "/api/ozon/performance-daily-check") {
+  try {
+    const tokenResponse = await fetch(
+      "https://api-performance.ozon.ru/api/client/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          client_id: env.OZON_PERFORMANCE_CLIENT_ID,
+          client_secret: env.OZON_PERFORMANCE_CLIENT_SECRET,
+          grant_type: "client_credentials"
+        })
+      }
+    );
 
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok) {
+      return Response.json({
+        ok: false,
+        error: "Authorization failed"
+      }, { status: 502 });
+    }
+
+    const params = new URLSearchParams();
+
+    ["43187401", "16406386", "32519492", "28016692"]
+      .forEach(id => params.append("campaignIds", id));
+
+    params.append("dateFrom", "2026-12-01");
+    params.append("dateTo", "2026-12-06");
+
+    const response = await fetch(
+      `https://api-performance.ozon.ru/api/client/statistics/daily/json?${params.toString()}`,
+      {
+        headers: {
+          "Authorization": `Bearer ${tokenData.access_token}`,
+          "Accept": "application/json"
+        }
+      }
+    );
+
+    const raw = await response.text();
+
+    return Response.json({
+      ok: response.ok,
+      status: response.status,
+      content_type: response.headers.get("content-type"),
+      data: raw
+    });
+
+  } catch (error) {
+    return Response.json({
+      ok: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+    
 if (url.pathname === "/api/ozon/performance-campaign-objects") {
   try {
     const campaignId = url.searchParams.get("campaign_id");
