@@ -1,7 +1,28 @@
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    const allowedOrigin = "https://artemzakirov0900-afk.github.io";
+    const origin = request.headers.get("Origin");
+
+    const corsHeaders = new Headers({
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin"
+    });
+
+    if (origin === allowedOrigin) {
+      corsHeaders.set("Access-Control-Allow-Origin", allowedOrigin);
+    }
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
+    }
+
+    const response = await (async () => {
+      const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
       return Response.json({
@@ -2154,10 +2175,25 @@ const rows = result.results || [];
 }
 
 
-        return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(request);
+      })();
+
+      const headers = new Headers(response.headers);
+
+      if (origin === allowedOrigin) {
+        headers.set("Access-Control-Allow-Origin", allowedOrigin);
+      }
+
+      headers.set("Vary", "Origin");
+
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
   },
 
-  async scheduled(controller, env, ctx) {
+  async scheduled(controller, env, ctx) {    
     const campaignIds = [
       "43187401",
       "16406386",
