@@ -2296,6 +2296,7 @@ const rows = result.results || [];
     }
 
     const dailyRows = dailyData.rows || [];
+    console.log("DAILY ROW SAMPLE:", JSON.stringify(dailyRows[0] || {}));
     let dailySaved = 0;
 
     for (const row of dailyRows) {
