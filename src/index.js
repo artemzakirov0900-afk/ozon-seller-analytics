@@ -2031,6 +2031,7 @@ if (url.pathname === "/api/ozon/performance-stats") {
         : 7;
 
     
+
 const result = await env.DB.prepare(`
   WITH daily AS (
     SELECT
@@ -2104,6 +2105,8 @@ const result = await env.DB.prepare(`
   LEFT JOIN cart ON cart.campaign_id = daily.campaign_id
   ORDER BY daily.money_spent DESC
 `).bind(shopKey, periodDays, shopKey, periodDays, periodDays).all();
+
+
 
 
 
