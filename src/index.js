@@ -270,7 +270,8 @@ if (url.pathname === "/api/profit/products") {
 
         ROUND(COALESCE(ni.linked_expenses, 0), 2)
           AS linked_non_item_expenses,
-
+ROUND(COALESCE(ie.item_expenses, 0), 2)
+  AS item_expenses,
                 ROUND(
           SUM(
             COALESCE(f.sale_price, 0) +
