@@ -635,9 +635,9 @@ async function loadNetProfit() {
   try {
     status.textContent = "Загружаем ежедневную статистику...";
 
-    fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
-    const result = await response.json();
+    const response = await fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary");
 
+const result = await response.json();
     if (!result.success || !result.data || !result.data.length) {
       status.textContent = "Нет ежедневных данных";
       return;
