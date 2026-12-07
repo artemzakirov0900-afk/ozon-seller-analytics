@@ -46,7 +46,7 @@ if (url.pathname === "/api/profit/products") {
     } else {
       const days = Number(period);
 
-      if (![7, 30].includes(days)) {
+      if (![7, 14, 30].includes(days)) {
         return Response.json({
           ok: false,
           error: "Invalid period"
