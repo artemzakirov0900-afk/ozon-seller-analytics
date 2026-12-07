@@ -712,7 +712,7 @@ window.changeProfitPeriod = function(period) {
   loadProfitChart();
   loadProfitComparison();
 };
-  async function loadProfitComparison() {
+  fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
   const block = document.getElementById("profitComparison");
 
   block.textContent = "Загружаю сравнение...";
