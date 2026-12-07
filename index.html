@@ -764,7 +764,7 @@ async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
   try {
-    const response = await fetch("/api/ozon/profit-summary");
+    const response = await fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary");
     const result = await response.json();
 
     if (!result.success || !result.data.length) {
