@@ -635,7 +635,7 @@ async function loadNetProfit() {
   try {
     status.textContent = "Загружаем ежедневную статистику...";
 
-    const response = await fetch("/api/ozon/profit-summary");
+    fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
     const result = await response.json();
 
     if (!result.success || !result.data || !result.data.length) {
@@ -718,7 +718,7 @@ window.changeProfitPeriod = function(period) {
   block.textContent = "Загружаю сравнение...";
 
   try {
-    const response = await fetch("/api/ozon/profit-summary");
+    fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
     const result = await response.json();
 
     if (!result.success || !result.data) {
