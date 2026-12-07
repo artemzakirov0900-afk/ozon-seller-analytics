@@ -626,6 +626,7 @@ document.querySelectorAll("#adsCampaigns tr").length;
  document.getElementById("adsDailyPeriod").addEventListener("change", loadAdsDailyChart);
 const profitButton = document.querySelector('[data-page="profit"]');
 
+
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
   const tbody = document.querySelector("#profitTable tbody");
@@ -634,30 +635,34 @@ async function loadProfit() {
   tbody.innerHTML = "";
 
   try {
-const response = await fetch(
-  "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products"
-);
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=30"
+    );
+
     const data = await response.json();
 
     if (!data.ok) {
       throw new Error(data.error || "Не удалось загрузить данные");
     }
 
-    let totalResult = 0;
+    const formatMoney = value =>
+      Number(value || 0).toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " ₽";
 
     data.products.forEach(product => {
-      totalResult += Number(product.result_after_cost || 0);
-
       const row = document.createElement("tr");
+
       const values = [
         product.product_name,
         product.sku,
         product.units,
-        Number(product.sale_price).toLocaleString("ru-RU") + " ₽",
-        Number(product.commission).toLocaleString("ru-RU") + " ₽",
-        Number(product.delivery).toLocaleString("ru-RU") + " ₽",
-        Number(product.total_cost).toLocaleString("ru-RU") + " ₽",
-        Number(product.result_after_cost).toLocaleString("ru-RU") + " ₽"
+        formatMoney(product.sale_price),
+        formatMoney(product.commission),
+        formatMoney(product.delivery),
+        formatMoney(product.total_cost),
+        formatMoney(product.result_after_allocated_expenses)
       ];
 
       values.forEach(value => {
@@ -670,19 +675,22 @@ const response = await fetch(
     });
 
     status.textContent =
-      "Товаров: " + data.count +
-      " | Результат после себестоимости: " +
-      totalResult.toLocaleString("ru-RU", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }) + " ₽";
+      "Период: " + data.date_from + " — " + data.date_to +
+      " | Товаров: " + data.count +
+      " | После себестоимости: " + formatMoney(
+        data.products.reduce(
+          (sum, p) => sum + Number(p.result_after_cost || 0), 0
+        )
+      ) +
+      " | После распределения расходов: " + formatMoney(data.products_result) +
+      " | Общие расходы магазина: " + formatMoney(data.store_overhead) +
+      " | Итог магазина: " + formatMoney(data.overall_result);
 
   } catch (error) {
     status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
 
-profitButton.addEventListener("click", loadProfit);
   
 async function loadNetProfit() {
   const status = document.getElementById("profitSummaryStatus");
