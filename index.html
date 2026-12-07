@@ -706,6 +706,7 @@ loadNetProfit();
 
   
 
+
 let profitPeriod = 30;
 
 window.changeProfitPeriod = function(period) {
@@ -748,6 +749,7 @@ async function loadProfitComparison() {
       .reduce((sum, item) => sum + Number(item.net_profit || 0), 0);
 
     const difference = current - previous;
+
     const percent = previous !== 0
       ? difference / Math.abs(previous) * 100
       : null;
