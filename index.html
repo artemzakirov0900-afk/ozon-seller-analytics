@@ -691,7 +691,7 @@ async function loadProfit() {
     status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
-
+profitButton.addEventListener("click", loadProfit);
   
 async function loadNetProfit() {
   const status = document.getElementById("profitSummaryStatus");
