@@ -629,7 +629,11 @@ document.querySelectorAll("#adsCampaigns tr").length;
  document.getElementById("adsDailyPeriod").addEventListener("change", loadAdsDailyChart);
 const profitButton = document.querySelector('[data-page="profit"]');
 
-
+let profitPeriod = 30;
+ function changeProfitPeriod(period) {
+  profitPeriod = period;
+  loadProfit();
+}
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
   const tbody = document.querySelector("#profitTable tbody");
@@ -639,7 +643,7 @@ async function loadProfit() {
 
   try {
     const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=30"
+      `https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=${profitPeriod}`
     );
 
     const data = await response.json();
