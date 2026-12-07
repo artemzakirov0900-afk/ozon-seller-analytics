@@ -705,6 +705,7 @@ async function loadNetProfit() {
 loadNetProfit();
 
   
+
 let profitPeriod = 30;
 
 window.changeProfitPeriod = function(period) {
@@ -712,13 +713,19 @@ window.changeProfitPeriod = function(period) {
   loadProfitChart();
   loadProfitComparison();
 };
-  fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
+
+async function loadProfitComparison() {
   const block = document.getElementById("profitComparison");
+
+  if (!block) return;
 
   block.textContent = "Загружаю сравнение...";
 
   try {
-    fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary")
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
+    );
+
     const result = await response.json();
 
     if (!result.success || !result.data) {
@@ -760,6 +767,7 @@ window.changeProfitPeriod = function(period) {
     block.textContent = "Ошибка сравнения: " + error.message;
   }
 }
+
 async function loadProfitChart() {
   const chart = document.getElementById("profitChart");
 
