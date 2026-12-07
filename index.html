@@ -225,7 +225,63 @@ th{color:#8490a2;font-weight:500}
 </section>
 
 
-<section class="page" id="finance"><div class="card"><h2>Финансовый отчёт</h2><table><tr><td>Выручка</td><td>₽ 486 250</td></tr><tr><td>Комиссии</td><td>₽ 58 350</td></tr><tr><td>Логистика</td><td>₽ 24 600</td></tr><tr><td>Реклама</td><td>₽ 38 400</td></tr><tr><td>Себестоимость</td><td>₽ 252 300</td></tr><tr><th>Условная прибыль</th><th>₽ 112 600</th></tr></table><p class="note">Финансовые суммы демонстрационные. Расчёт будет уточняться по отчётам Ozon и себестоимости товаров.</p></div></section>
+<section class="page" id="finance">
+  <div class="card">
+    <h2>Финансовый отчёт Ozon</h2>
+
+    <p class="note" id="financeStatus">
+      Загружаем реальные финансовые данные...
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="metric-label">Выручка</div>
+        <div class="metric" id="financeRevenue">—</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Прямая прибыль</div>
+        <div class="metric" id="financeDirectProfit">—</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Операционные расходы</div>
+        <div class="metric" id="financeOperations">—</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Общие расходы</div>
+        <div class="metric" id="financeExpenses">—</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Чистая прибыль</div>
+        <div class="metric" id="financeNetProfit">—</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Финансовая динамика по дням</h2>
+
+      <div style="overflow-x:auto">
+        <table id="financeTable">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Продано</th>
+              <th>Выручка</th>
+              <th>Прямая прибыль</th>
+              <th>Операционные расходы</th>
+              <th>Общие расходы</th>
+              <th>Чистая прибыль</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
 </section>
 
 
