@@ -762,7 +762,97 @@ loadNetProfit();
 
   
 
+async function loadFinance() {
+  const status = document.getElementById("financeStatus");
+  const tbody = document.querySelector("#financeTable tbody");
 
+  status.textContent = "Загружаем финансовые данные...";
+  tbody.innerHTML = "";
+
+  try {
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
+    );
+
+    const result = await response.json();
+
+    if (!result.success || !result.data || !result.data.length) {
+      status.textContent = "Финансовые данные пока недоступны.";
+      return;
+    }
+
+    const rows = result.data;
+
+    const money = value =>
+      Number(value || 0).toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " ₽";
+
+    const totals = rows.reduce((sum, item) => {
+      sum.revenue += Number(item.sale_revenue || 0);
+      sum.direct += Number(item.direct_profit || 0);
+      sum.operations += Number(item.expense_operations || 0);
+      sum.expenses += Number(item.common_expenses || 0);
+      sum.net += Number(item.net_profit || 0);
+      return sum;
+    }, {
+      revenue: 0,
+      direct: 0,
+      operations: 0,
+      expenses: 0,
+      net: 0
+    });
+
+    document.getElementById("financeRevenue").textContent =
+      money(totals.revenue);
+
+    document.getElementById("financeDirectProfit").textContent =
+      money(totals.direct);
+
+    document.getElementById("financeOperations").textContent =
+      money(totals.operations);
+
+    document.getElementById("financeExpenses").textContent =
+      money(totals.expenses);
+
+    document.getElementById("financeNetProfit").textContent =
+      money(totals.net);
+
+    rows.forEach(item => {
+      const row = document.createElement("tr");
+
+      [
+        item.report_date,
+        item.units,
+        money(item.sale_revenue),
+        money(item.direct_profit),
+        money(item.expense_operations),
+        money(item.common_expenses),
+        money(item.net_profit)
+      ].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Загружено дней: " + rows.length +
+      ". Последняя дата: " + rows[0].report_date;
+
+  } catch (error) {
+    status.textContent =
+      "Ошибка загрузки финансов: " + error.message;
+  }
+}
+
+loadFinance();
+
+document.querySelector('[data-page="finance"]')
+  .addEventListener("click", loadFinance);
 let profitPeriod = 30;
 
 window.changeProfitPeriod = function(period) {
