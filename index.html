@@ -245,7 +245,7 @@ th{color:#8490a2;font-weight:500}
       </div>
 
       <div class="card">
-        <div class="metric-label">Операционные расходы</div>
+        <div class="metric-label">Количество операций</div>
         <div class="metric" id="financeOperations">—</div>
       </div>
 
@@ -810,8 +810,10 @@ async function loadFinance() {
     document.getElementById("financeDirectProfit").textContent =
       money(totals.direct);
 
-    document.getElementById("financeOperations").textContent =
-      money(totals.operations);
+document.getElementById("financeOperations").textContent =
+      totals.operations.toLocaleString("ru-RU", {
+        maximumFractionDigits: 0
+      }) + " операций";
 
     document.getElementById("financeExpenses").textContent =
       money(totals.expenses);
@@ -827,7 +829,7 @@ async function loadFinance() {
         item.units,
         money(item.sale_revenue),
         money(item.direct_profit),
-        money(item.expense_operations),
+        Number(item.expense_operations || 0).toLocaleString("ru-RU"),
         money(item.common_expenses),
         money(item.net_profit)
       ].forEach(value => {
