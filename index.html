@@ -631,9 +631,17 @@ document.querySelectorAll("#adsCampaigns tr").length;
 const profitButton = document.querySelector('[data-page="profit"]');
 
 let profitPeriod = 30;
- function changeProfitPeriod(period) {
-  profitPeriod = period;
+let productProfitPeriod = "30";
+
+function changeProductProfitPeriod(period) {
+  productProfitPeriod = period;
   loadProfit();
+}
+
+function changeProfitPeriod(period) {
+  profitPeriod = Number(period);
+  loadProfitChart();
+  loadProfitComparison();
 }
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
