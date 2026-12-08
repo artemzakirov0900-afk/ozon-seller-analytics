@@ -22,6 +22,38 @@ h1{font-size:25px;margin:0 0 8px}
 .toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:20px}
 select{padding:10px;border:1px solid #dce3ed;border-radius:8px;background:white;color:#334}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .stats{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+  margin:16px 0;
+}
+
+.stat-card{
+  background:#fff;
+  border:1px solid #e8edf4;
+  border-radius:12px;
+  padding:18px;
+  box-shadow:0 2px 8px #1c31500a;
+}
+
+.stat-title{
+  font-size:13px;
+  color:#77849a;
+}
+
+.stat-value{
+  font-size:25px;
+  font-weight:750;
+  margin-top:12px;
+  color:#1769d2;
+}
+
+@media(max-width:600px){
+  .stats{
+    grid-template-columns:1fr;
+  }
+}
 .card{background:#fff;border:1px solid #e8edf4;border-radius:12px;padding:18px;box-shadow:0 2px 8px #1c31500a}
 .metric-label{font-size:13px;color:#77849a}
 .metric{font-size:25px;font-weight:750;margin:12px 0 7px}
