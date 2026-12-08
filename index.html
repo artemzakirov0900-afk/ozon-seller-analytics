@@ -895,8 +895,8 @@ document.getElementById("financeOperations").textContent =
       const row = document.createElement("tr");
 
       [
-        item.report_date,
-        item.units,
+  item.report_date,
+  item.units,
         money(item.sale_revenue),
         money(item.direct_profit),
         Number(item.expense_operations || 0).toLocaleString("ru-RU"),
