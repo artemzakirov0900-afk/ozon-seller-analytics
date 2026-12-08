@@ -637,6 +637,35 @@ document.querySelectorAll("#adsCampaigns tr").length;
 const profitButton = document.querySelector('[data-page="profit"]');
 
 let profitPeriod = 30;
+ let profitSummaryCache = null;
+let profitSummaryCachePromise = null;
+
+async function getProfitSummary() {
+  if (profitSummaryCache) {
+    return profitSummaryCache;
+  }
+
+  if (!profitSummaryCachePromise) {
+    profitSummaryCachePromise = fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
+    )
+      .then(response => response.json())
+      .then(result => {
+        if (!result.success || !Array.isArray(result.data)) {
+          throw new Error(result.error || "Не удалось загрузить прибыль");
+        }
+
+        profitSummaryCache = result;
+        return result;
+      })
+      .catch(error => {
+        profitSummaryCachePromise = null;
+        throw error;
+      });
+  }
+
+  return profitSummaryCachePromise;
+}
 let productProfitPeriod = "30";
 
 function changeProductProfitPeriod(period) {
@@ -722,30 +751,30 @@ async function loadNetProfit() {
     status.textContent = "Загружаем ежедневную статистику...";
     tbody.innerHTML = "";
 
-    const productResponse = await fetch(
-      `https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=${productProfitPeriod}`
-    );
+    const result = await getProfitSummary();
 
-    const productData = await productResponse.json();
-
-    if (!productData.ok) {
-      throw new Error(productData.error || "Не удалось определить период");
+    if (!result.success || !Array.isArray(result.data)) {
+      throw new Error(result.error || "Нет ежедневных данных");
     }
 
-    const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const dateTo = today.toISOString().slice(0, 10);
+
+    const dateFromObject = new Date(today);
+    dateFromObject.setDate(
+      dateFromObject.getDate() - Number(productProfitPeriod) + 1
     );
 
-    const result = await response.json();
-
-    if (!result.success || !result.data) {
-      status.textContent = "Нет ежедневных данных";
-      return;
-    }
+    const dateFrom =
+      dateFromObject.getFullYear() + "-" +
+        String(dateFromObject.getMonth() + 1).padStart(2, "0") + "-" +
+        String(dateFromObject.getDate()).padStart(2, "0");
 
     const rows = result.data.filter(item =>
-      item.report_date >= productData.date_from &&
-      item.report_date <= productData.date_to
+      item.report_date >= dateFrom &&
+      item.report_date <= dateTo
     );
 
     if (!rows.length) {
@@ -799,18 +828,14 @@ async function loadNetProfit() {
     });
 
     status.textContent =
-      "Период: " + productData.date_from +
-      " — " + productData.date_to +
+      "Период: " + dateFrom +
+      " — " + dateTo +
       " | Загружено дней: " + rows.length;
 
   } catch (error) {
     status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
-
-loadNetProfit();
-
-  
 
 
 async function loadFinance() {
@@ -821,11 +846,7 @@ async function loadFinance() {
   tbody.innerHTML = "";
 
   try {
-    const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
-    );
-
-    const result = await response.json();
+    const result = await getProfitSummary();
 
     if (!result.success || !result.data || !result.data.length) {
       status.textContent = "Финансовые данные пока недоступны.";
@@ -969,11 +990,7 @@ async function loadDashboard() {
   profitElement.textContent = "Загрузка...";
 
   try {
-    const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
-    );
-
-    const result = await response.json();
+    const result = await getProfitSummary();
 
     if (!result.success || !result.data) {
       throw new Error("Нет финансовых данных");
@@ -1038,11 +1055,7 @@ async function loadProfitComparison() {
   block.textContent = "Загружаю сравнение...";
 
   try {
-    const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
-    );
-
-    const result = await response.json();
+    const result = await getProfitSummary();
 
     if (!result.success || !result.data) {
       block.textContent = "Не удалось получить данные";
@@ -1112,10 +1125,7 @@ async function loadProfitChart() {
   if (!chart) return;
 
   try {
-    const response = await fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
-    );
-    const result = await response.json();
+    const result = await getProfitSummary();
 
 if (!result.success || !Array.isArray(result.data)) {
   chart.textContent = "Нет данных для графика";
