@@ -378,6 +378,9 @@ document.getElementById(button.dataset.page).classList.add("active");
 if (button.dataset.page === "profit") {
   loadProfit();
 }
+ if (button.dataset.page === "home") {
+  loadDashboard();
+}
 });
 });
   
@@ -927,13 +930,74 @@ document.getElementById("period").addEventListener("change", () => {
   if (document.getElementById("finance").classList.contains("active")) {
     loadFinance();
   }
+
+  if (document.getElementById("home").classList.contains("active")) {
+    loadDashboard();
+  }
 });
 window.changeProfitPeriod = function(period) {
   profitPeriod = period;
   loadProfitChart();
   loadProfitComparison();
 };
+async function loadDashboard() {
+  const profitElement = document.getElementById("netProfit");
+  const dateElement = document.getElementById("profitDate");
 
+  if (!profitElement || !dateElement) return;
+
+  profitElement.textContent = "Загрузка...";
+
+  try {
+    const period = document.getElementById("period").value || "7";
+
+    const rangeResponse = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=" + period
+    );
+
+    if (!rangeResponse.ok) {
+      throw new Error("Не удалось получить период");
+    }
+
+    const range = await rangeResponse.json();
+
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
+    );
+
+    if (!response.ok) {
+      throw new Error("Не удалось получить финансовые данные");
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !result.data) {
+      throw new Error("Нет финансовых данных");
+    }
+
+    const rows = result.data.filter(item =>
+      item.report_date >= range.date_from &&
+      item.report_date <= range.date_to
+    );
+
+    const total = rows.reduce(
+      (sum, item) => sum + Number(item.net_profit || 0),
+      0
+    );
+
+    profitElement.textContent = new Intl.NumberFormat("ru-RU", {
+      style: "currency",
+      currency: "RUB"
+    }).format(total);
+
+    dateElement.textContent =
+      "Период: " + range.date_from + " — " + range.date_to;
+
+  } catch (error) {
+    profitElement.textContent = "Ошибка загрузки";
+    dateElement.textContent = error.message;
+  }
+}
 async function loadProfitComparison() {
   const block = document.getElementById("profitComparison");
 
@@ -1051,7 +1115,7 @@ async function loadProfitChart() {
     chart.textContent = "Ошибка загрузки графика";
   }
 }
-
+loadDashboard();
 loadProfitChart();
 loadProfitComparison();
 </script>
