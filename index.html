@@ -828,7 +828,27 @@ async function loadFinance() {
       return;
     }
 
-    const rows = result.data;
+    const selectedPeriod = document.getElementById("period").value || "7";
+
+const periodResponse = await fetch(
+  "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/profit/products?period=" + selectedPeriod
+);
+
+const periodData = await periodResponse.json();
+
+if (!periodData.ok) {
+  throw new Error("Не удалось определить выбранный период");
+}
+
+const rows = result.data.filter(item =>
+  item.report_date >= periodData.date_from &&
+  item.report_date <= periodData.date_to
+);
+
+if (!rows.length) {
+  status.textContent = "Нет финансовых данных за выбранный период";
+  return;
+}
 
     const money = value =>
       Number(value || 0).toLocaleString("ru-RU", {
@@ -903,7 +923,11 @@ loadFinance();
 document.querySelector('[data-page="finance"]')
   .addEventListener("click", loadFinance);
 
-
+document.getElementById("period").addEventListener("change", () => {
+  if (document.getElementById("finance").classList.contains("active")) {
+    loadFinance();
+  }
+});
 window.changeProfitPeriod = function(period) {
   profitPeriod = period;
   loadProfitChart();
