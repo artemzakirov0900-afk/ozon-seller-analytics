@@ -759,6 +759,83 @@ async function loadPositions(period = 30) {
     tbody.innerHTML = '<tr><td colspan="8">Не удалось загрузить данные</td></tr>';
   }
 }
+ async function loadSearch() {
+  const status = document.getElementById("searchStatus");
+  const tbody = document.getElementById("searchTableBody");
+
+  status.textContent = "Загружаем поисковые запросы Ozon...";
+  tbody.innerHTML = "";
+
+  const productNames = {
+    "2194220199": "Дарсонваль",
+    "2197321113": "Флоссеры",
+    "4416694043": "Насадка"
+  };
+
+  const money = value =>
+    Number(value || 0).toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + " ₽";
+
+  try {
+    const period = document.getElementById("period").value || "30";
+
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/product-queries-test?period=" + period
+    );
+
+    const result = await response.json();
+
+    if (!result.success || !result.data || !result.data.queries) {
+      throw new Error(result.error || "Не удалось получить данные Ozon");
+    }
+
+    const items = result.data.queries;
+
+    if (!items.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="7">Нет поисковых запросов за выбранный период</td></tr>';
+    }
+
+    items.forEach(item => {
+      const row = document.createElement("tr");
+
+      const values = [
+        productNames[String(item.sku)] || "Товар",
+        item.sku || "—",
+        item.query || "—",
+        Number(item.unique_search_users || 0).toLocaleString("ru-RU"),
+        Number(item.unique_view_users || 0).toLocaleString("ru-RU"),
+        Number(item.order_count || 0).toLocaleString("ru-RU"),
+        money(item.gmv)
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Получено запросов: " + items.length +
+      ". Период: " +
+      (result.data.analytics_period?.date_from || "") +
+      " — " +
+      (result.data.analytics_period?.date_to || "");
+
+  } catch (error) {
+    status.textContent = "Ошибка загрузки: " + error.message;
+    tbody.innerHTML =
+      '<tr><td colspan="7">Не удалось загрузить данные</td></tr>';
+  }
+}
+
+document.querySelector('[data-page="search"]')
+  .addEventListener("click", loadSearch);
 const profitButton = document.querySelector('[data-page="profit"]');
 
 let profitPeriod = 30;
