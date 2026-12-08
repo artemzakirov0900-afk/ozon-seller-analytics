@@ -60,14 +60,22 @@ if (url.pathname === "/api/profit/products") {
 
     // 1. Расходы ITEM и подтверждённые NON_ITEM по SKU
     const result = await env.DB.prepare(`
-      WITH item_expenses AS (
+      WITH filtered_accruals AS MATERIALIZED (
+  SELECT *
+  FROM ozon_finance_accruals
+  WHERE shop_key = ?
+    AND report_date >= ?
+    AND report_date <= ?
+),
+
+item_expenses AS (
           
         SELECT
           CAST(json_extract(i.value, '$.sku') AS TEXT) AS sku,
           ROUND(SUM(
             CAST(json_extract(fee.value, '$.accrued.amount') AS REAL)
           ), 2) AS item_expenses
-        FROM ozon_finance_accruals a,
+        FROM filtered_accruals a,
              json_each(
                CASE
                  WHEN json_valid(a.item_fees_json)
@@ -93,7 +101,7 @@ if (url.pathname === "/api/profit/products") {
           MIN(
             CAST(json_extract(p.value, '$.sku') AS TEXT)
           ) AS sku
-        FROM ozon_finance_accruals a,
+        FROM filtered_accruals a,
              json_each(
                CASE
                  WHEN json_valid(a.posting_json)
@@ -113,7 +121,7 @@ if (url.pathname === "/api/profit/products") {
         SELECT
           pm.sku,
           ROUND(SUM(n.total_amount), 2) AS linked_expenses
-        FROM ozon_finance_accruals n
+        FROM filtered_accruals n
         JOIN posting_map pm
           ON pm.unit_number = n.unit_number
          AND pm.sku_count = 1
@@ -180,7 +188,7 @@ if (url.pathname === "/api/profit/products") {
             ) AS REAL), 0
           )) AS delivery
 
-        FROM ozon_finance_accruals a,
+        FROM filtered_accruals a,
              json_each(
                CASE
                  WHEN json_valid(a.posting_json)
@@ -322,13 +330,14 @@ ROUND(COALESCE(ie.item_expenses, 0), 2)
         mp.delivery
 
       ORDER BY f.sku
-            `).bind(
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo
-    ).all();
+        `).bind(
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo
+).all();    
 
     // 2. Общие расходы магазина по типам NON_ITEM
     const expenses = await env.DB.prepare(`
@@ -412,10 +421,10 @@ ROUND(COALESCE(ie.item_expenses, 0), 2)
 
       ORDER BY t.type_id
     `).bind(
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo,
-      shopKey, dateFrom, dateTo
-    ).all();
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo,
+  shopKey, dateFrom, dateTo
+).all();
 
     // 3. Итоговые суммы
     const products = result.results || [];
