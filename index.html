@@ -1116,12 +1116,12 @@ async function loadProfitChart() {
       "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
     );
     const result = await response.json();
-chart.textContent = "API: " + JSON.stringify(result).slice(0, 500);
-    if (!result.success || !Array.isArray(result.data)) {
-     console.log("Данные графика:", result);
-      chart.textContent = "Нет данных для графика";
-      return;
-    }
+
+if (!result.success || !Array.isArray(result.data)) {
+  chart.textContent = "ОШИБКА API: " + JSON.stringify(result).slice(0, 500);
+  return;
+}
+    
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
