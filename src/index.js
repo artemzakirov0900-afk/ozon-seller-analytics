@@ -2219,13 +2219,11 @@ const rows = result.results || [];
     body: JSON.stringify({
       date_from: dateFrom.toISOString(),
       date_to: dateTo.toISOString(),
-      search: {
-        skus: [
-          "2194220199",
-          "2197321113",
-          "4416694043"
-        ]
-      },
+skus: [
+  "2194220199",
+  "2197321113",
+  "4416694043"
+],
       visibility: "ALL",
       threshold: 1,
       page_size: 1000
