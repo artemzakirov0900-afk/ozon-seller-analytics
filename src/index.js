@@ -2198,54 +2198,74 @@ const rows = result.results || [];
   }
 }
 
-            if (url.pathname === "/api/ozon/product-queries-test") {
-              try {
-                const dateTo = new Date(
-                  Date.now() - 3 * 24 * 60 * 60 * 1000
-                );
-                const dateFrom = new Date(
-                  dateTo.getTime() - 27 * 24 * 60 * 60 * 1000
-                );
+      
+if (url.pathname === "/api/ozon/product-queries-test") {
+  try {
+    const period = url.searchParams.get("period") || "30";
 
-                const response = await fetch(
-  "https://api-seller.ozon.ru/v1/analytics/product-queries",
-  {
-    method: "POST",
-    headers: {
-      "Client-Id": env.OZON_CLIENT_ID,
-      "Api-Key": env.OZON_API_KEY,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-  date_from: dateFrom.toISOString(),
-  date_to: dateTo.toISOString(),
-  page: 0,
-  page_size: 100,
-  skus: [
-    "2194220199",
-    "2197321113",
-    "4416694043"
-  ],
-  sort_by: "BY_SEARCHES",
-  sort_dir: "DESCENDING"
-})
-        }
-);
+    if (!["7", "30", "month"].includes(period)) {
+      return Response.json({
+        success: false,
+        error: "Invalid period"
+      }, { status: 400 });
+    }
 
-                const data = await response.json();
+    const dateTo = new Date(
+      Date.now() - 3 * 24 * 60 * 60 * 1000
+    );
 
-                return Response.json({
-                  success: response.ok,
-                  ozon_status: response.status,
-                  data
-                });
-              } catch (error) {
-                return Response.json({
-                  success: false,
-                  error: error.message
-                }, { status: 500 });
-              }
-            }
+    const dateFrom = new Date(dateTo);
+
+    if (period === "month") {
+      dateFrom.setUTCDate(1);
+      dateFrom.setUTCHours(0, 0, 0, 0);
+    } else {
+      dateFrom.setUTCDate(
+        dateFrom.getUTCDate() - Number(period) + 1
+      );
+    }
+
+    const response = await fetch(
+      "https://api-seller.ozon.ru/v1/analytics/product-queries",
+      {
+        method: "POST",
+        headers: {
+          "Client-Id": env.OZON_CLIENT_ID,
+          "Api-Key": env.OZON_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          date_from: dateFrom.toISOString(),
+          date_to: dateTo.toISOString(),
+          page: 0,
+          page_size: 100,
+          skus: [
+            "2194220199",
+            "2197321113",
+            "4416694043"
+          ],
+          sort_by: "BY_SEARCHES",
+          sort_dir: "DESCENDING"
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    return Response.json({
+      success: response.ok,
+      ozon_status: response.status,
+      data
+    });
+
+  } catch (error) {
+    return Response.json({
+      success: false,
+      error: error.message
+    }, { status: 500 });
+  }
+}
+      
             return env.ASSETS.fetch(request);
       })();
 
