@@ -2226,7 +2226,7 @@ if (url.pathname === "/api/ozon/product-queries-test") {
     }
 
     const response = await fetch(
-      "https://api-seller.ozon.ru/v1/analytics/product-queries",
+      "https://api-seller.ozon.ru/v1/analytics/product-queries/details",
       {
         method: "POST",
         headers: {
@@ -2239,6 +2239,7 @@ if (url.pathname === "/api/ozon/product-queries-test") {
           date_to: dateTo.toISOString(),
           page: 0,
           page_size: 100,
+          limit_by_sku: 15,
           skus: [
             "2194220199",
             "2197321113",
