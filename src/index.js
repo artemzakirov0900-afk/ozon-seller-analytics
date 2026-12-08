@@ -1355,27 +1355,37 @@ if (url.pathname === "/api/ozon/finance-details-sync") {
   }
 }
 
-    if (url.pathname === "/api/ozon/profit-summary") {
-  const { results } = await env.DB.prepare(`
-    SELECT
-      report_date,
-      units,
-      products_count,
-      sale_revenue,
-      direct_profit,
-      expense_operations,
-      common_expenses,
-      net_profit
-    FROM v_ozon_profit_summary_daily
-    ORDER BY report_date DESC
-    LIMIT 90
-  `).all();
+    
+if (url.pathname === "/api/ozon/profit-summary") {
+  try {
+    const { results } = await env.DB.prepare(`
+      SELECT
+        report_date,
+        units,
+        products_count,
+        sale_revenue,
+        direct_profit,
+        expense_operations,
+        common_expenses,
+        net_profit
+      FROM v_ozon_profit_summary_daily
+      ORDER BY report_date DESC
+      LIMIT 90
+    `).all();
 
-  return Response.json({
-    success: true,
-    data: results
-  });
+    return Response.json({
+      success: true,
+      data: results
+    });
+  } catch (error) {
+    return Response.json({
+      success: false,
+      error: error.message,
+      stack: error.stack
+    }, { status: 500 });
+  }
 }
+
     
     if (url.pathname === "/api/ozon/performance-check") {
       try {
