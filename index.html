@@ -127,7 +127,38 @@ th{color:#8490a2;font-weight:500}
 
 <section class="page" id="search"><div class="card"><h2>Поисковые запросы</h2><table><tr><th>Запрос</th><th>Показы</th><th>Заказы</th></tr><tr><td>товар для дома</td><td>8 420</td><td>42</td></tr><tr><td>аксессуары</td><td>5 180</td><td>28</td></tr><tr><td>товары для дачи</td><td>3 620</td><td>19</td></tr></table><p class="note">В реальной версии данные будут загружаться из доступных методов аналитики Ozon.</p></div></section>
 
-<section class="page" id="positions"><div class="card"><h2>Позиции карточек</h2><table><tr><th>Товар</th><th>Ключевой запрос</th><th>Позиция</th></tr><tr><td>Товар №1</td><td>товар для дома</td><td>12</td></tr><tr><td>Товар №2</td><td>аксессуары</td><td>24</td></tr></table><p class="note">Демонстрационные позиции. Для реального мониторинга потребуется отдельный источник проверки поисковой выдачи.</p></div></section>
+
+<section class="page" id="positions">
+  <div class="card">
+    <h2>Позиции карточек</h2>
+    <p>Аналитика поисковых запросов Ozon</p>
+
+    <div class="period-selector">
+      <button onclick="loadPositions(7)">7 дней</button>
+      <button onclick="loadPositions(30)">30 дней</button>
+      <button onclick="loadPositions('month')">Текущий месяц</button>
+    </div>
+
+    <p id="positionsStatus">Загрузка данных...</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Товар</th>
+          <th>SKU</th>
+          <th>Позиция</th>
+          <th>Поисковые пользователи</th>
+          <th>Просмотры</th>
+          <th>Конверсия</th>
+        </tr>
+      </thead>
+      <tbody id="positionsTableBody">
+        <tr><td colspan="6">Загрузка...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 
 
 <section class="page" id="ads">
@@ -380,6 +411,9 @@ if (button.dataset.page === "profit") {
 }
  if (button.dataset.page === "home") {
   loadDashboard();
+}
+ if (button.dataset.page === "positions") {
+  loadPositions(30);
 }
 });
 });
@@ -634,6 +668,61 @@ document.querySelectorAll("#adsCampaigns tr").length;
   }
 }
  document.getElementById("adsDailyPeriod").addEventListener("change", loadAdsDailyChart);
+ async function loadPositions(period = 30) {
+  const status = document.getElementById("positionsStatus");
+  const tbody = document.getElementById("positionsTableBody");
+
+  status.textContent = "Загружаем данные Ozon...";
+  tbody.innerHTML = "";
+
+  try {
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/product-queries-test?period=" + period
+    );
+
+    const result = await response.json();
+
+    if (!result.success || !result.data || !result.data.items) {
+      throw new Error(result.error || "Не удалось получить данные Ozon");
+    }
+
+    const items = result.data.items;
+
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="6">Нет данных за выбранный период</td></tr>';
+    }
+
+    items.forEach(item => {
+      const row = document.createElement("tr");
+
+      const values = [
+        item.name || "Без названия",
+        item.sku || "—",
+        item.position ?? "—",
+        Number(item.unique_search_users || 0).toLocaleString("ru-RU"),
+        Number(item.unique_view_users || 0).toLocaleString("ru-RU"),
+        Number(item.view_conversion || 0).toFixed(2) + "%"
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    status.textContent =
+      "Получено товаров: " + items.length +
+      ". Период: " + (result.data.analytics_period?.date_from || "") +
+      " — " + (result.data.analytics_period?.date_to || "");
+
+  } catch (error) {
+    status.textContent = "Ошибка загрузки позиций: " + error.message;
+    tbody.innerHTML = '<tr><td colspan="6">Не удалось загрузить данные</td></tr>';
+  }
+}
 const profitButton = document.querySelector('[data-page="profit"]');
 
 let profitPeriod = 30;
