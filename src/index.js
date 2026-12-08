@@ -2217,20 +2217,20 @@ const rows = result.results || [];
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      date_from: dateFrom.toISOString(),
-      date_to: dateTo.toISOString(),
-skus: [
-  "2194220199",
-  "2197321113",
-  "4416694043"
-],
-      visibility: "ALL",
-      threshold: 1,
-      page_size: 1000
-    })
-  }
+  date_from: dateFrom.toISOString(),
+  date_to: dateTo.toISOString(),
+  page: 0,
+  page_size: 100,
+  skus: [
+    "2194220199",
+    "2197321113",
+    "4416694043"
+  ],
+  sort_by: "BY_SEARCHES",
+  sort_dir: "DESCENDING"
+})
+        }
 );
-                      
 
                 const data = await response.json();
 
