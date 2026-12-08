@@ -125,8 +125,32 @@ th{color:#8490a2;font-weight:500}
 
 <section class="page" id="traffic"><div class="card"><h2>Трафик и конверсии</h2><table><tr><th>Показатель</th><th>Значение</th></tr><tr><td>Просмотры карточек</td><td>24 680</td></tr><tr><td>Добавления в корзину</td><td>2 146</td></tr><tr><td>Заказы</td><td>328</td></tr><tr><td>Конверсия в заказ</td><td>1,33%</td></tr></table></div></section>
 
-<section class="page" id="search"><div class="card"><h2>Поисковые запросы</h2><table><tr><th>Запрос</th><th>Показы</th><th>Заказы</th></tr><tr><td>товар для дома</td><td>8 420</td><td>42</td></tr><tr><td>аксессуары</td><td>5 180</td><td>28</td></tr><tr><td>товары для дачи</td><td>3 620</td><td>19</td></tr></table><p class="note">В реальной версии данные будут загружаться из доступных методов аналитики Ozon.</p></div></section>
+<section class="page" id="search">
+  <div class="card">
+    <h2>Поисковые запросы Ozon</h2>
 
+    <p class="note" id="searchStatus">
+      Загрузка поисковых запросов...
+    </p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Товар</th>
+            <th>SKU</th>
+            <th>Поисковый запрос</th>
+            <th>Поисковые пользователи</th>
+            <th>Просмотры</th>
+            <th>Заказы</th>
+            <th>Выручка</th>
+          </tr>
+        </thead>
+        <tbody id="searchTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 <section class="page" id="positions">
   <div class="card">
