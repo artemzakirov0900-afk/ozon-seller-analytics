@@ -738,7 +738,7 @@ async function loadNetProfit() {
 
     const result = await response.json();
 
-    if (!result.success || !result.data || !result.data.length) {
+    if (!result.success || !result.data) {
       status.textContent = "Нет ежедневных данных";
       return;
     }
@@ -1117,7 +1117,8 @@ async function loadProfitChart() {
     );
     const result = await response.json();
 
-    if (!result.success || !result.data) {
+    if (!result.success || !Array.isArray(result.data)) {
+     console.log("Данные графика:", result);
       chart.textContent = "Нет данных для графика";
       return;
     }
