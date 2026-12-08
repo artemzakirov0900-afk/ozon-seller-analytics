@@ -1118,7 +1118,7 @@ async function loadProfitChart() {
     const result = await response.json();
 
 if (!result.success || !Array.isArray(result.data)) {
-  chart.textContent = "ОШИБКА API: " + JSON.stringify(result).slice(0, 500);
+  chart.textContent = "Нет данных для графика";
   return;
 }
     
