@@ -128,7 +128,22 @@ th{color:#8490a2;font-weight:500}
 <section class="page" id="search">
   <div class="card">
     <h2>Поисковые запросы Ozon</h2>
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-title">Поисковые пользователи</div>
+    <div class="stat-value" id="searchUsersTotal">—</div>
+  </div>
 
+  <div class="stat-card">
+    <div class="stat-title">Просмотры из поиска</div>
+    <div class="stat-value" id="searchViewsTotal">—</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-title">Заказы из поиска</div>
+    <div class="stat-value" id="searchOrdersTotal">—</div>
+  </div>
+</div>
     <p class="note" id="searchStatus">
       Загрузка поисковых запросов...
     </p>
@@ -792,7 +807,26 @@ async function loadPositions(period = 30) {
     }
 
     const items = result.data.queries;
+const totalUsers = items.reduce(
+  (sum, item) => sum + Number(item.unique_search_users || 0), 0
+);
 
+const totalViews = items.reduce(
+  (sum, item) => sum + Number(item.unique_view_users || 0), 0
+);
+
+const totalOrders = items.reduce(
+  (sum, item) => sum + Number(item.order_count || 0), 0
+);
+
+document.getElementById("searchUsersTotal").textContent =
+  totalUsers.toLocaleString("ru-RU");
+
+document.getElementById("searchViewsTotal").textContent =
+  totalViews.toLocaleString("ru-RU");
+
+document.getElementById("searchOrdersTotal").textContent =
+  totalOrders.toLocaleString("ru-RU");
     if (!items.length) {
       tbody.innerHTML =
         '<tr><td colspan="7">Нет поисковых запросов за выбранный период</td></tr>';
