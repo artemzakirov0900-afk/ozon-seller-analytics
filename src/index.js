@@ -2198,7 +2198,56 @@ const rows = result.results || [];
   }
 }
 
+            if (url.pathname === "/api/ozon/product-queries-test") {
+              try {
+                const dateTo = new Date(
+                  Date.now() - 3 * 24 * 60 * 60 * 1000
+                );
+                const dateFrom = new Date(
+                  dateTo.getTime() - 27 * 24 * 60 * 60 * 1000
+                );
 
+                const response = await fetch(
+  "https://api-seller.ozon.ru/v1/analytics/product-queries",
+  {
+    method: "POST",
+    headers: {
+      "Client-Id": env.OZON_CLIENT_ID,
+      "Api-Key": env.OZON_API_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      date_from: dateFrom.toISOString(),
+      date_to: dateTo.toISOString(),
+      search: {
+        skus: [
+          "2194220199",
+          "2197321113",
+          "4416694043"
+        ]
+      },
+      visibility: "ALL",
+      threshold: 1,
+      page_size: 1000
+    })
+  }
+);
+                      
+
+                const data = await response.json();
+
+                return Response.json({
+                  success: response.ok,
+                  ozon_status: response.status,
+                  data
+                });
+              } catch (error) {
+                return Response.json({
+                  success: false,
+                  error: error.message
+                }, { status: 500 });
+              }
+            }
             return env.ASSETS.fetch(request);
       })();
 
