@@ -191,6 +191,7 @@ th{color:#8490a2;font-weight:500}
             <th>Просмотры</th>
             <th>Заказы</th>
             <th>Выручка</th>
+           <th>Эффективность</th>
           </tr>
         </thead>
         <tbody id="searchTableBody"></tbody>
@@ -861,12 +862,18 @@ document.getElementById("searchOrdersTotal").textContent =
   totalOrders.toLocaleString("ru-RU");
     if (!items.length) {
       tbody.innerHTML =
-        '<tr><td colspan="7">Нет поисковых запросов за выбранный период</td></tr>';
+        '<tr><td colspan="8">Нет поисковых запросов за выбранный период</td></tr>';
     }
 
     items.forEach(item => {
       const row = document.createElement("tr");
+let efficiency = "Нет просмотров";
 
+if (Number(item.order_count || 0) > 0) {
+  efficiency = "Есть заказы";
+} else if (Number(item.unique_view_users || 0) > 0) {
+  efficiency = "Есть просмотры, нет заказов";
+}
       const values = [
         productNames[String(item.sku)] || "Товар",
         item.sku || "—",
@@ -874,7 +881,8 @@ document.getElementById("searchOrdersTotal").textContent =
         Number(item.unique_search_users || 0).toLocaleString("ru-RU"),
         Number(item.unique_view_users || 0).toLocaleString("ru-RU"),
         Number(item.order_count || 0).toLocaleString("ru-RU"),
-        money(item.gmv)
+        money(item.gmv),
+efficiency
       ];
 
       values.forEach(value => {
@@ -896,7 +904,7 @@ document.getElementById("searchOrdersTotal").textContent =
   } catch (error) {
     status.textContent = "Ошибка загрузки: " + error.message;
     tbody.innerHTML =
-      '<tr><td colspan="7">Не удалось загрузить данные</td></tr>';
+      '<tr><td colspan="8">Не удалось загрузить данные</td></tr>';
   }
 }
 
