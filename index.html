@@ -1001,8 +1001,18 @@ conversion
       values.forEach(value => {
        const cell = document.createElement("td");
 cell.textContent = value;
-cell.style.backgroundColor = row.style.backgroundColor;
-row.appendChild(cell); 
+
+if (orders > 0) {
+  cell.style.backgroundColor = "#8ee6a5";
+} else if (users >= 500 && views / users < 0.05) {
+  cell.style.backgroundColor = "#ff6666";
+} else if (views > 0) {
+  cell.style.backgroundColor = "#ffd24d";
+} else {
+  cell.style.backgroundColor = "#d1d5db";
+}
+
+row.appendChild(cell);
       });
 
       tbody.appendChild(row);
