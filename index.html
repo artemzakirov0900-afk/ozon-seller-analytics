@@ -160,6 +160,15 @@ th{color:#8490a2;font-weight:500}
 <section class="page" id="search">
   <div class="card">
     <h2>Поисковые запросы Ozon</h2>
+   <div style="margin:15px 0">
+  <label for="searchProductFilter">Фильтр по товару:</label>
+  <select id="searchProductFilter" onchange="loadSearch()">
+    <option value="all">Все товары</option>
+    <option value="2194220199">Дарсонваль</option>
+    <option value="2197321113">Флоссеры</option>
+    <option value="4416694043">Насадка</option>
+  </select>
+</div>
 <div class="stats">
   <div class="stat-card">
     <div class="stat-title">Поисковые пользователи</div>
