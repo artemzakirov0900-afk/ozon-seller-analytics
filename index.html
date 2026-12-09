@@ -896,9 +896,10 @@ efficiency
       ];
 
       values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
+       const cell = document.createElement("td");
+cell.textContent = value;
+cell.style.backgroundColor = row.style.backgroundColor;
+row.appendChild(cell); 
       });
 
       tbody.appendChild(row);
