@@ -1005,11 +1005,11 @@ cell.textContent = value;
 if (orders > 0) {
   cell.style.setProperty("background-color", "#8ee6a5", "important");
 } else if (users >= 500 && views / users < 0.05) {
-  cell.style.backgroundColor = "#ff6666";
+  cell.style.setProperty("background-color", "#ff6666", "important");
 } else if (views > 0) {
-  cell.style.backgroundColor = "#ffd24d";
+  cell.style.setProperty("background-color", "#ffd24d", "important");
 } else {
-  cell.style.backgroundColor = "#d1d5db";
+  cell.style.setProperty("background-color", "#d1d5db", "important");
 }
 
 row.appendChild(cell);
