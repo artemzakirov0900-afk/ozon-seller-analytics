@@ -866,7 +866,20 @@ document.getElementById("searchOrdersTotal").textContent =
     '<tr><td colspan="8">Нет поисковых запросов за выбранный период</td></tr>';
   return;
 }
+items.sort((a, b) => {
+  const viewsA = Number(a.unique_view_users || 0);
+  const viewsB = Number(b.unique_view_users || 0);
 
+  const conversionA = viewsA > 0
+    ? Number(a.order_count || 0) / viewsA
+    : 0;
+
+  const conversionB = viewsB > 0
+    ? Number(b.order_count || 0) / viewsB
+    : 0;
+
+  return conversionB - conversionA;
+});
 items.forEach(item => {
   const row = document.createElement("tr");
 
