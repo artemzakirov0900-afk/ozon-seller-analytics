@@ -889,7 +889,11 @@ items.sort((a, b) => {
 
   return conversionB - conversionA;
 });
-items.forEach(item => {
+const selectedProduct = document.getElementById("searchProductFilter").value;
+
+items
+  .filter(item => selectedProduct === "all" || String(item.sku) === selectedProduct)
+  .forEach(item => {
   const row = document.createElement("tr");
 
   if (Number(item.order_count || 0) > 0) {
