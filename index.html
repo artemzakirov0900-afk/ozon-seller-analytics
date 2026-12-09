@@ -902,8 +902,9 @@ const conversion = views > 0
         Number(item.unique_view_users || 0).toLocaleString("ru-RU"),
         Number(item.order_count || 0).toLocaleString("ru-RU"),
         money(item.gmv),
-efficiency
-      ];
+efficiency,
+conversion
+];
 
       values.forEach(value => {
        const cell = document.createElement("td");
