@@ -1003,7 +1003,7 @@ conversion
 cell.textContent = value;
 
 if (orders > 0) {
-  cell.style.backgroundColor = "#8ee6a5";
+  cell.style.setProperty("background-color", "#8ee6a5", "important");
 } else if (users >= 500 && views / users < 0.05) {
   cell.style.backgroundColor = "#ff6666";
 } else if (views > 0) {
