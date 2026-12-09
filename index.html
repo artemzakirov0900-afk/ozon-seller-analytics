@@ -689,16 +689,7 @@ refreshAdsButton.addEventListener("click", async () => {
   status.textContent = "Запрашиваем свежую статистику у Ozon...";
 
   try {
-    const selectedPeriod = document.getElementById("period").value || "7";
-const response = await fetch(
-  "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-stats?period=" + selectedPeriod
-);
-    const result = await response.json();
-
-    if (!result.ok) {
-      throw new Error(result.error || "Ошибка обновления");
-    }
-
+    
     await fetch("https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/performance-daily-sync");
 await loadAds();
 await loadAdsDailyChart();
