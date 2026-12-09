@@ -186,8 +186,15 @@ th{color:#8490a2;font-weight:500}
     <option value="users">Поисковым пользователям</option>
     <option value="views">Просмотрам</option>
     <option value="orders">Заказам</option>
-  </select>
+    </select>
 </div>
+
+<div style="margin:15px 0">
+  <button onclick="resetSearchFilters()">
+    Сбросить фильтры
+  </button>
+</div>
+
 <div class="stats">
   <div class="stat-card">
     <div class="stat-title">Поисковые пользователи</div>
@@ -1008,6 +1015,14 @@ row.appendChild(cell);
     tbody.innerHTML =
       '<tr><td colspan="8">Не удалось загрузить данные</td></tr>';
   }
+}
+
+function resetSearchFilters() {
+  document.getElementById("searchProductFilter").value = "all";
+  document.getElementById("searchQueryFilter").value = "";
+  document.getElementById("searchSort").value = "conversion";
+
+  loadSearch();
 }
 
 document.querySelector('[data-page="search"]')
