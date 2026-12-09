@@ -169,6 +169,15 @@ th{color:#8490a2;font-weight:500}
     <option value="4416694043">Насадка</option>
   </select>
 </div>
+   <div style="margin:15px 0">
+  <label for="searchSort">Сортировать по:</label>
+  <select id="searchSort" onchange="loadSearch()">
+    <option value="conversion">Конверсии</option>
+    <option value="users">Поисковым пользователям</option>
+    <option value="views">Просмотрам</option>
+    <option value="orders">Заказам</option>
+  </select>
+</div>
 <div class="stats">
   <div class="stat-card">
     <div class="stat-title">Поисковые пользователи</div>
@@ -881,20 +890,38 @@ document.getElementById("searchOrdersTotal").textContent =
     '<tr><td colspan="9">Нет поисковых запросов за выбранный период</td></tr>';
   return;
     }
+const sortBy = document.getElementById("searchSort").value || "conversion";
+
 filteredItems.sort((a, b) => {
+  const usersA = Number(a.unique_search_users || 0);
+  const usersB = Number(b.unique_search_users || 0);
+
   const viewsA = Number(a.unique_view_users || 0);
   const viewsB = Number(b.unique_view_users || 0);
 
-  const conversionA = viewsA > 0
-    ? Number(a.order_count || 0) / viewsA
-    : 0;
+  const ordersA = Number(a.order_count || 0);
+  const ordersB = Number(b.order_count || 0);
 
-  const conversionB = viewsB > 0
-    ? Number(b.order_count || 0) / viewsB
-    : 0;
+  const conversionA = viewsA > 0 ? ordersA / viewsA : 0;
+  const conversionB = viewsB > 0 ? ordersB / viewsB : 0;
 
-  return conversionB - conversionA;
+  let valueA = conversionA;
+  let valueB = conversionB;
+
+  if (sortBy === "users") {
+    valueA = usersA;
+    valueB = usersB;
+  } else if (sortBy === "views") {
+    valueA = viewsA;
+    valueB = viewsB;
+  } else if (sortBy === "orders") {
+    valueA = ordersA;
+    valueB = ordersB;
+  }
+
+  return valueB - valueA;
 });
+   
 filteredItems.forEach(item => {
   const row = document.createElement("tr");
 
