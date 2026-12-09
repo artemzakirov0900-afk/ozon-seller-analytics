@@ -850,18 +850,12 @@ async function loadPositions(period = 30) {
     }
 
     const items = result.data.queries;
-const selectedProduct = document.getElementById("searchProductFilter").value;
-
-const filteredItems = items.filter(item =>
-  selectedProduct === "all" || String(item.sku) === selectedProduct
-);
 
 const selectedProduct = document.getElementById("searchProductFilter").value;
 
 const filteredItems = items.filter(item =>
   selectedProduct === "all" || String(item.sku) === selectedProduct
 );
-
 const totalUsers = filteredItems.reduce(
   (sum, item) => sum + Number(item.unique_search_users || 0), 0
 );
@@ -884,10 +878,10 @@ document.getElementById("searchOrdersTotal").textContent =
 
     if (!filteredItems.length) {
   tbody.innerHTML =
-    '<tr><td colspan="8">Нет поисковых запросов за выбранный период</td></tr>';
+    '<tr><td colspan="9">Нет поисковых запросов за выбранный период</td></tr>';
   return;
-}
-items.sort((a, b) => {
+    }
+filteredItems.sort((a, b) => {
   const viewsA = Number(a.unique_view_users || 0);
   const viewsB = Number(b.unique_view_users || 0);
 
@@ -951,7 +945,7 @@ row.appendChild(cell);
     });
 
     status.textContent =
-      "Получено запросов: " + items.length +
+  "Получено запросов: " + filteredItems.length +
       ". Период: " +
       (result.data.analytics_period?.date_from || "") +
       " — " +
