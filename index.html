@@ -885,6 +885,15 @@ if (Number(item.order_count || 0) > 0) {
 } else if (Number(item.unique_view_users || 0) > 0) {
   efficiency = "Есть просмотры, нет заказов";
 }
+ const views = Number(item.unique_view_users || 0);
+const orders = Number(item.order_count || 0);
+
+const conversion = views > 0
+  ? (orders / views * 100).toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + "%"
+  : "—";
       const values = [
         productNames[String(item.sku)] || "Товар",
         item.sku || "—",
