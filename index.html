@@ -861,13 +861,23 @@ document.getElementById("searchViewsTotal").textContent =
 document.getElementById("searchOrdersTotal").textContent =
   totalOrders.toLocaleString("ru-RU");
     if (!items.length) {
-      tbody.innerHTML =
-        '<tr><td colspan="8">Нет поисковых запросов за выбранный период</td></tr>';
-    }
+  tbody.innerHTML =
+    '<tr><td colspan="8">Нет поисковых запросов за выбранный период</td></tr>';
+  return;
+}
 
-    items.forEach(item => {
-      const row = document.createElement("tr");
-let efficiency = "Нет просмотров";
+items.forEach(item => {
+  const row = document.createElement("tr");
+
+  if (Number(item.order_count || 0) > 0) {
+    row.style.backgroundColor = "#e8f7ed";
+  } else if (Number(item.unique_view_users || 0) > 0) {
+    row.style.backgroundColor = "#fff4e5";
+  } else {
+    row.style.backgroundColor = "#f1f3f5";
+  }
+
+  let efficiency = "Нет просмотров";
 
 if (Number(item.order_count || 0) > 0) {
   efficiency = "Есть заказы";
