@@ -169,7 +169,17 @@ th{color:#8490a2;font-weight:500}
     <option value="4416694043">Насадка</option>
   </select>
 </div>
-   <div style="margin:15px 0">
+
+<div style="margin:15px 0">
+  <label for="searchQueryFilter">Поиск по запросу:</label>
+  <input
+    type="text"
+    id="searchQueryFilter"
+    placeholder="Например, дарсонваль"
+    oninput="loadSearch()"
+  >
+</div>
+<div style="margin:15px 0">
   <label for="searchSort">Сортировать по:</label>
   <select id="searchSort" onchange="loadSearch()">
     <option value="conversion">Конверсии</option>
@@ -862,9 +872,24 @@ async function loadPositions(period = 30) {
 
 const selectedProduct = document.getElementById("searchProductFilter").value;
 
-const filteredItems = items.filter(item =>
-  selectedProduct === "all" || String(item.sku) === selectedProduct
-);
+const searchText = document
+  .getElementById("searchQueryFilter")
+  .value
+  .trim()
+  .toLowerCase();
+
+const filteredItems = items.filter(item => {
+  const matchesProduct =
+    selectedProduct === "all" ||
+    String(item.sku) === selectedProduct;
+
+  const matchesText =
+    String(item.search_query || "")
+      .toLowerCase()
+      .includes(searchText);
+
+  return matchesProduct && matchesText;
+});
 const totalUsers = filteredItems.reduce(
   (sum, item) => sum + Number(item.unique_search_users || 0), 0
 );
