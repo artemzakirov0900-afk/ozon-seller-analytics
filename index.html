@@ -957,13 +957,19 @@ filteredItems.sort((a, b) => {
 filteredItems.forEach(item => {
   const row = document.createElement("tr");
 
-  if (Number(item.order_count || 0) > 0) {
-    row.style.backgroundColor = "#e8f7ed";
-  } else if (Number(item.unique_view_users || 0) > 0) {
-    row.style.backgroundColor = "#fff4e5";
-  } else {
-    row.style.backgroundColor = "#f1f3f5";
-  }
+  const users = Number(item.unique_search_users || 0);
+const views = Number(item.unique_view_users || 0);
+const orders = Number(item.order_count || 0);
+
+if (orders > 0) {
+  row.style.backgroundColor = "#e8f7ed";
+} else if (users >= 500 && views / users < 0.05) {
+  row.style.backgroundColor = "#fde8e8";
+} else if (views > 0) {
+  row.style.backgroundColor = "#fff4e5";
+} else {
+  row.style.backgroundColor = "#f1f3f5";
+}
 
   let efficiency = "Нет просмотров";
 
@@ -972,8 +978,7 @@ if (Number(item.order_count || 0) > 0) {
 } else if (Number(item.unique_view_users || 0) > 0) {
   efficiency = "Есть просмотры, нет заказов";
 }
- const views = Number(item.unique_view_users || 0);
-const orders = Number(item.order_count || 0);
+ 
 
 const conversion = views > 0
   ? (orders / views * 100).toLocaleString("ru-RU", {
