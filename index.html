@@ -570,21 +570,49 @@ const data = await response.json();
       throw new Error(data.error || "Ошибка загрузки");
     }
 
-    const totals = data.totals;
-
-    document.getElementById("adsSpend").textContent = money(totals.money_spent);
-    document.getElementById("adsViews").textContent = number(totals.views);
-    document.getElementById("adsClicks").textContent = number(totals.clicks);
-    document.getElementById("adsCtr").textContent = percent(totals.ctr);
-    document.getElementById("adsOrders").textContent = number(totals.orders);
-    document.getElementById("adsRevenue").textContent = money(totals.orders_money);
-    document.getElementById("adsDrr").textContent =
-      Number(totals.drr || 0).toFixed(2) + "%";
-    document.getElementById("adsCart").textContent = number(totals.to_cart);
-
     const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
 
-campaigns.forEach(campaign => {
+const selectedProduct =
+  document.getElementById("adsProductFilter")?.value || "all";
+
+const filteredCampaigns = campaigns.filter(campaign =>
+  selectedProduct === "all" ||
+  String(campaign.sku) === selectedProduct
+);
+
+const totals = filteredCampaigns.reduce((sum, campaign) => {
+  sum.money_spent += Number(campaign.money_spent || 0);
+  sum.views += Number(campaign.views || 0);
+  sum.clicks += Number(campaign.clicks || 0);
+  sum.orders += Number(campaign.orders || 0);
+  sum.orders_money += Number(campaign.orders_money || 0);
+  sum.to_cart += Number(campaign.to_cart || 0);
+  return sum;
+}, {
+  money_spent: 0,
+  views: 0,
+  clicks: 0,
+  orders: 0,
+  orders_money: 0,
+  to_cart: 0
+});
+
+totals.ctr = totals.views ? totals.clicks / totals.views : 0;
+totals.drr = totals.orders_money
+  ? totals.money_spent / totals.orders_money * 100
+  : 0;
+
+document.getElementById("adsSpend").textContent = money(totals.money_spent);
+document.getElementById("adsViews").textContent = number(totals.views);
+document.getElementById("adsClicks").textContent = number(totals.clicks);
+document.getElementById("adsCtr").textContent = percent(totals.ctr);
+document.getElementById("adsOrders").textContent = number(totals.orders);
+document.getElementById("adsRevenue").textContent = money(totals.orders_money);
+document.getElementById("adsDrr").textContent =
+  Number(totals.drr || 0).toFixed(2) + "%";
+document.getElementById("adsCart").textContent = number(totals.to_cart);
+
+filteredCampaigns.forEach(campaign => {
   const views = Number(campaign.views || 0);
   const clicks = Number(campaign.clicks || 0);
   const spent = Number(campaign.money_spent || 0);
@@ -632,7 +660,7 @@ campaigns.forEach(campaign => {
 });
 
 status.textContent =
-  "Загружено рекламных кампаний: " + campaigns.length +
+  "Загружено рекламных кампаний: " + filteredCampaigns.length +
   ". Выбранный период: " + period + ".";
 
   } catch (error) {
