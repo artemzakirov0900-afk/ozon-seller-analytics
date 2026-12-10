@@ -192,7 +192,7 @@ th{color:#8490a2;font-weight:500}
   </div>
 </section>
 </div>
-
+<section class="page" id="search">
 <div style="margin:15px 0">
   <label for="searchQueryFilter">Поиск по запросу:</label>
   <input
@@ -1156,7 +1156,8 @@ function sortPositionsRows() {
 
     const items = result.data.queries;
 
-const selectedProduct = document.getElementById("searchProductFilter").value;
+const selectedProduct =
+  document.getElementById("searchProductFilter")?.value || "all";
 
 const searchText = document
   .getElementById("searchQueryFilter")
@@ -1311,7 +1312,7 @@ row.appendChild(cell);
 }
 
 function resetSearchFilters() {
-  document.getElementById("searchProductFilter").value = "all";
+  
   document.getElementById("searchQueryFilter").value = "";
   document.getElementById("searchSort").value = "conversion";
 
