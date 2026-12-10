@@ -893,12 +893,15 @@ if (!["FBO", "FBS"].includes(type)) continue;
           stock_rows_saved: statements.length
         });
 
-      } catch {
-        return Response.json({
-          ok: false,
-          error: "Stocks synchronization failed"
-        }, { status: 500 });
-      }
+      } catch (error) {
+  console.error("Stocks synchronization failed:", error);
+
+  return Response.json({
+    ok: false,
+    error: "Stocks synchronization failed",
+    details: String(error?.message || error)
+  }, { status: 500 });
+}
     }
         if (url.pathname === "/api/ozon/sales-sync") {
       try {
