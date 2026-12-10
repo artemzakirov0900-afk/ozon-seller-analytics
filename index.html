@@ -1321,6 +1321,11 @@ function resetSearchFilters() {
 
 document.querySelector('[data-page="search"]')
   .addEventListener("click", loadSearch);
+ document.getElementById("period").addEventListener("change", () => {
+  if (document.getElementById("search").classList.contains("active")) {
+    loadSearch();
+  }
+});
 const profitButton = document.querySelector('[data-page="profit"]');
 
 let profitPeriod = 30;
