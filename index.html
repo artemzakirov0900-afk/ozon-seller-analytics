@@ -894,18 +894,23 @@ function sortPositionsRows() {
 
   const rows = Array.from(tbody.querySelectorAll("tr"));
 
+  const getPosition = row => {
+    const value = row.cells[3]?.textContent.trim();
+    const number = Number(value);
+
+    return value === "—" || value === "" ||
+      !Number.isFinite(number) || number <= 0
+      ? null
+      : number;
+  };
+
   rows.sort((a, b) => {
-    const getPosition = row => {
-      const value = row.cells[3]?.textContent.trim();
-      const number = Number(value);
-
-      return value === "—" || value === "" || !Number.isFinite(number)
-        ? Infinity
-        : number;
-    };
-
     const posA = getPosition(a);
     const posB = getPosition(b);
+
+    if (posA === null && posB === null) return 0;
+    if (posA === null) return 1;
+    if (posB === null) return -1;
 
     return direction === "desc"
       ? posB - posA
