@@ -969,6 +969,92 @@ ROUND(COALESCE(ie.item_expenses, 0), 2)
         }, { status: 500 });
       }
     }
+      
+if (url.pathname === "/api/traffic/report") {
+  const period = url.searchParams.get("period") || "30";
+
+  const reports = {
+    "7": {
+      dateFrom: "2026-12-04",
+      dateTo: "2026-12-10",
+      revenue: 96343,
+      impressions: 65722,
+      searchImpressions: 18917,
+      cardViews: 1756,
+      searchCart: 29,
+      cardCart: 196,
+      carts: 225,
+      orders: 44,
+      delivered: 31,
+      purchased: 42
+    },
+    "30": {
+      dateFrom: "2026-11-11",
+      dateTo: "2026-12-10",
+      revenue: 418442,
+      impressions: 366288,
+      searchImpressions: 81887,
+      cardViews: 8842,
+      searchCart: 160,
+      cardCart: 1167,
+      carts: 1327,
+      orders: 204,
+      delivered: 162,
+      purchased: 172
+    },
+    "month": {
+      dateFrom: "2026-12-01",
+      dateTo: "2026-12-10",
+      revenue: 123642,
+      impressions: 100739,
+      searchImpressions: 26435,
+      cardViews: 2540,
+      searchCart: 54,
+      cardCart: 288,
+      carts: 342,
+      orders: 60,
+      delivered: 45,
+      purchased: 58
+    }
+  };
+
+  const report = reports[period];
+
+  if (!report) {
+    return Response.json(
+      { error: "Invalid period" },
+      { status: 400 }
+    );
+  }
+
+  return Response.json({
+    success: true,
+    period,
+    products: [
+      { sku: "2194220199", name: "Дарсонваль" },
+      { sku: "2197321113", name: "Флоссеры" },
+      { sku: "4416694043", name: "Насадка" }
+    ],
+    ...report,
+    conversionViewOrder:
+      report.impressions
+        ? +(report.orders / report.impressions * 100).toFixed(2)
+        : 0,
+    conversionSearchCart:
+      report.searchImpressions
+        ? +(report.searchCart / report.searchImpressions * 100).toFixed(2)
+        : 0,
+    conversionCardCart:
+      report.cardViews
+        ? +(report.cardCart / report.cardViews * 100).toFixed(2)
+        : 0,
+    conversionCartOrder:
+      report.carts
+        ? +(report.orders / report.carts * 100).toFixed(2)
+        : 0
+  });
+}
+
        if (url.pathname === "/api/ozon/finance-check") {
       try {
         const financeDate = "2026-11-30";
