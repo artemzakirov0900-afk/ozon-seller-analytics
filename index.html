@@ -259,7 +259,16 @@ th{color:#8490a2;font-weight:500}
     style="width:100%;padding:12px;box-sizing:border-box"
   >
 </div>
-
+<div style="margin:12px 0">
+  <select
+    id="positionsSort"
+    onchange="sortPositionsRows()"
+    style="width:100%;padding:12px;box-sizing:border-box"
+  >
+    <option value="asc">Сначала лучшие позиции</option>
+    <option value="desc">Сначала худшие позиции</option>
+  </select>
+</div>
 <div style="width:100%;overflow-x:auto">
         
       <table>
@@ -878,7 +887,36 @@ async function loadPositions(period = 30) {
     const query = row.cells[2]?.textContent.toLowerCase() || "";
     row.style.display = query.includes(search) ? "" : "none";
   });
+ }
+function sortPositionsRows() {
+  const tbody = document.getElementById("positionsTableBody");
+  const direction = document.getElementById("positionsSort").value;
+
+  const rows = Array.from(tbody.querySelectorAll("tr"));
+
+  rows.sort((a, b) => {
+    const getPosition = row => {
+      const value = row.cells[3]?.textContent.trim();
+      const number = Number(value);
+
+      return value === "—" || value === "" || !Number.isFinite(number)
+        ? Infinity
+        : number;
+    };
+
+    const posA = getPosition(a);
+    const posB = getPosition(b);
+
+    return direction === "desc"
+      ? posB - posA
+      : posA - posB;
+  });
+
+  rows.forEach(row => tbody.appendChild(row));
+
+  filterPositionsRows();
 }
+
  async function loadSearch() {
   const status = document.getElementById("searchStatus");
   const tbody = document.getElementById("searchTableBody");
