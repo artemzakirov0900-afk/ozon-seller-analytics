@@ -248,7 +248,18 @@ th{color:#8490a2;font-weight:500}
     </div>
 
     <p id="positionsStatus">Загрузка данных...</p>
-
+<div style="margin:12px 0">
+  <select
+    id="positionsProductFilter"
+    onchange="filterPositionsRows()"
+    style="width:100%;padding:12px;box-sizing:border-box"
+  >
+    <option value="all">Все товары</option>
+    <option value="2194220199">Дарсонваль</option>
+    <option value="2197321113">Флоссеры</option>
+    <option value="4416694043">Насадка</option>
+  </select>
+</div>
 <div style="margin:12px 0">
   <input
     type="text"
