@@ -874,16 +874,6 @@ async function loadPositions(period = 30) {
     "#positionsTableBody tr"
   );
 
-  function filterPositionsRows() {
-  const search = document
-    .getElementById("positionsSearch")
-    .value.toLowerCase()
-    .trim();
-
-  const rows = document.querySelectorAll(
-    "#positionsTableBody tr"
-  );
-
   rows.forEach(row => {
     const query = row.cells[2]?.textContent.toLowerCase() || "";
     row.style.display = query.includes(search) ? "" : "none";
