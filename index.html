@@ -248,7 +248,6 @@ th{color:#8490a2;font-weight:500}
     </div>
 
     <p id="positionsStatus">Загрузка данных...</p>
-<p id="positionsStatus">Загрузка данных...</p>
 
 <div style="margin:12px 0">
   <input
@@ -864,9 +863,14 @@ async function loadPositions(period = 30) {
     });
 
     status.textContent =
-      "Получено поисковых запросов: " + items.length +
-      ". Период: " + (result.data.analytics_period?.date_from || "") +
-      " — " + (result.data.analytics_period?.date_to || "");
+  "Получено поисковых запросов: " + items.length +
+  ". Период: " + (result.data.analytics_period?.date_from || "") +
+  " — " + (result.data.analytics_period?.date_to || "");
+
+const loadingStatus = document.getElementById("positionsLoading");
+if (loadingStatus) {
+  loadingStatus.textContent = "";
+}
 
   } catch (error) {
     status.textContent = "Ошибка загрузки позиций: " + error.message;
