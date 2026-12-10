@@ -324,16 +324,7 @@ th{color:#8490a2;font-weight:500}
  
   <h2>Динамика рекламы по дням</h2>
   <p class="note">Расходы и заказы за выбранный период</p>
-  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
-    <div>
-      <div class="metric-label">Период</div>
-      <select id="adsDailyPeriod">
-        <option value="7">Последние 7 дней</option>
-        <option value="30" selected>Последние 30 дней</option>
-        <option value="month">Текущий месяц</option>
-      </select>
-    </div>
-  </div>
+  
   <div id="adsDailyStatus" class="note">Загрузка дневной статистики...</div>
   <div id="adsDailyChart" style="width:100%;overflow-x:auto"></div>
 </div>
@@ -671,11 +662,13 @@ status.textContent =
 const adsButton = document.querySelector('[data-page="ads"]');
 
 adsButton.addEventListener("click", loadAds);
- adsButton.addEventListener("click", loadAdsDailyChart);
-  document.getElementById("period").addEventListener("change", () => {
+adsButton.addEventListener("click", loadAdsDailyChart);
+
+document.getElementById("period").addEventListener("change", () => {
   const adsPage = document.getElementById("ads");
   if (adsPage.classList.contains("active")) {
     loadAds();
+    loadAdsDailyChart();
   }
 });
   const refreshAdsButton = document.getElementById("refreshAds");
@@ -708,10 +701,7 @@ document.querySelectorAll("#adsCampaigns tr").length;
  async function loadAdsDailyChart() {
   const status = document.getElementById("adsDailyStatus");
   const chart = document.getElementById("adsDailyChart");
-  const periodSelect = document.getElementById("adsDailyPeriod");
-
-  const period = periodSelect?.value || "30";
-
+  const period = document.getElementById("period")?.value || "30";
   status.textContent = "Загружаем дневную статистику...";
   chart.innerHTML = "";
 
@@ -797,7 +787,7 @@ document.querySelectorAll("#adsCampaigns tr").length;
       "Ошибка загрузки графика: " + error.message;
   }
 }
- document.getElementById("adsDailyPeriod").addEventListener("change", loadAdsDailyChart);
+ 
  
 async function loadPositions(period = 30) {
   const status = document.getElementById("positionsStatus");
