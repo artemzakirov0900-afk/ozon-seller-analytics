@@ -784,71 +784,109 @@ ROUND(COALESCE(ie.item_expenses, 0), 2)
           });
         }
 
-        const response = await fetch(
-          "https://api-seller.ozon.ru/v4/product/info/stocks",
-          {
-            method: "POST",
-            headers: {
-              "Client-Id": env.OZON_CLIENT_ID,
-              "Api-Key": env.OZON_API_KEY,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              filter: {
-                product_id: productIds,
-                visibility: "ALL"
-              },
-              limit: 1000
-            })
-          }
-        );
+        
+const statements = [];
+const items = [];
+let cursor = "";
 
-        const data = await response.json();
+do {
+  const response = await fetch(
+    "https://api-seller.ozon.ru/v4/product/info/stocks",
+    {
+      method: "POST",
+      headers: {
+        "Client-Id": env.OZON_CLIENT_ID,
+        "Api-Key": env.OZON_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        cursor,
+        filter: {
+          product_id: productIds,
+          visibility: "ALL"
+        },
+        limit: 1000
+      })
+    }
+  );
 
-        if (!response.ok) {
-          return Response.json({
-            ok: false,
-            error: "Ozon stocks request failed",
-            status: response.status
-          }, { status: 502 });
-        }
+  const data = await response.json();
 
-        const items = data.items || data.result?.items || [];
-        const statements = [];
+  if (!response.ok) {
+    return Response.json({
+      ok: false,
+      error: "Ozon stocks request failed",
+      status: response.status
+    }, { status: 502 });
+  }
+
+  items.push(...(data.items || []));
+  cursor = data.cursor || "";
+
+} while (cursor);
+
+
+        
 
         for (const item of items) {
-          const stocks = item.stocks || [];
+  const stocks = item.stocks || [];
 
-          for (const stock of stocks) {
-            statements.push(
-              env.DB.prepare(`
-                INSERT INTO ozon_product_stocks
-                (shop_key, product_id, offer_id, warehouse_name,
-                 warehouse_type, present, reserved, synced_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ON CONFLICT(shop_key, product_id, warehouse_name, warehouse_type)
-                DO UPDATE SET
-                  offer_id = excluded.offer_id,
-                  present = excluded.present,
-                  reserved = excluded.reserved,
-                  synced_at = CURRENT_TIMESTAMP
-              `).bind(
-                env.OZON_CLIENT_ID,
-                String(item.product_id || item.id || ""),
-                item.offer_id || "",
-                stock.warehouse_name || stock.warehouse_id || "Не указан",
-                stock.type || stock.warehouse_type || "Не указан",
-                Number(stock.present || 0),
-                Number(stock.reserved || 0)
-              )
-            );
-          }
+  const totals = {
+    FBO: { present: 0, reserved: 0 },
+    FBS: { present: 0, reserved: 0 }
+  };
+
+  for (const stock of stocks) {
+    const type = String(stock.type || "").toUpperCase();
+
+if (!["FBO", "FBS"].includes(type)) continue;
+
+    totals[type].present += Number(stock.present || 0);
+    totals[type].reserved += Number(stock.reserved || 0);
+  }
+
+  for (const type of ["FBO", "FBS"]) {
+    statements.push(
+      env.DB.prepare(`
+        INSERT INTO ozon_product_stocks
+        (shop_key, product_id, offer_id, warehouse_name,
+         warehouse_type, present, reserved, synced_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(shop_key, product_id, warehouse_name, warehouse_type)
+        DO UPDATE SET
+          offer_id = excluded.offer_id,
+          present = excluded.present,
+          reserved = excluded.reserved,
+          synced_at = CURRENT_TIMESTAMP
+      `).bind(
+        env.OZON_CLIENT_ID,
+        String(item.product_id || item.id || ""),
+        item.offer_id || "",
+        type,
+        type,
+        totals[type].present,
+        totals[type].reserved
+      )
+    );
+  }
+}
+        if (!items.length || !statements.length) {
+          return Response.json({
+            ok: false,
+            error: "Ozon returned no stock items. Existing stocks preserved."
+          }, { status: 502 });
         }
-
         for (let i = 0; i < statements.length; i += 50) {
           await env.DB.batch(statements.slice(i, i + 50));
         }
-
+        await env.DB.prepare(`
+          DELETE FROM ozon_product_stocks
+          WHERE shop_key = ?
+            AND (
+              COALESCE(warehouse_name, '') NOT IN ('FBO', 'FBS')
+              OR COALESCE(warehouse_type, '') NOT IN ('FBO', 'FBS')
+            )
+        `).bind(env.OZON_CLIENT_ID).run();
         return Response.json({
           ok: true,
           products_received: items.length,
