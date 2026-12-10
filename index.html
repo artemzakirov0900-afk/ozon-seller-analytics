@@ -864,11 +864,35 @@ async function loadPositions(period = 30) {
         Number(item.view_conversion || 0).toFixed(2) + "%"
       ];
 
-      values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
+      values.forEach((value, index) => {
+  const cell = document.createElement("td");
+  cell.textContent = value;
+
+  if (index === 3) {
+    const position = Number(value);
+
+    if (value === "—" || !Number.isFinite(position) || position <= 0) {
+      cell.style.backgroundColor = "#e5e7eb";
+      cell.style.color = "#374151";
+    } else if (position <= 10) {
+      cell.style.backgroundColor = "#dcfce7";
+      cell.style.color = "#166534";
+    } else if (position <= 30) {
+      cell.style.backgroundColor = "#fef9c3";
+      cell.style.color = "#854d0e";
+    } else if (position <= 100) {
+      cell.style.backgroundColor = "#ffedd5";
+      cell.style.color = "#9a3412";
+    } else {
+      cell.style.backgroundColor = "#fee2e2";
+      cell.style.color = "#991b1b";
+    }
+
+    cell.style.fontWeight = "bold";
+  }
+
+  row.appendChild(cell);
+});
 
       tbody.appendChild(row);
     });
