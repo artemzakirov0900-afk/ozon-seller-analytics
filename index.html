@@ -248,6 +248,29 @@ th{color:#8490a2;font-weight:500}
     </div>
 
     <p id="positionsStatus">Загрузка данных...</p>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0">
+
+  <div class="card">
+    <p>Запросы в топ-10</p>
+    <h2 id="positionsTop10">—</h2>
+  </div>
+
+  <div class="card">
+    <p>Запросы в топ-30</p>
+    <h2 id="positionsTop30">—</h2>
+  </div>
+
+  <div class="card">
+    <p>Запросы в топ-100</p>
+    <h2 id="positionsTop100">—</h2>
+  </div>
+
+  <div class="card">
+    <p>Средняя позиция</p>
+    <h2 id="positionsAverage">—</h2>
+  </div>
+
+</div>
 <div style="margin:12px 0">
   <select
     id="positionsProductFilter"
