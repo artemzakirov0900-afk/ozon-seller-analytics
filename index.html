@@ -914,7 +914,10 @@ console.log("Выбранный товар:", selectedProduct);
     row.style.display =
       matchesProduct && matchesSearch ? "" : "none";
   });
-}
+};
+document
+  .getElementById("positionsProductFilter")
+  .addEventListener("change", filterPositionsRows);
 function sortPositionsRows() {
   const tbody = document.getElementById("positionsTableBody");
   const direction = document.getElementById("positionsSort").value;
