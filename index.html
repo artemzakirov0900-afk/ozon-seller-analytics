@@ -868,7 +868,22 @@ async function loadPositions(period = 30) {
     }
 
     const items = result.data.queries;
+const validPositions = items
+  .map(item => Number(item.position))
+  .filter(position => Number.isFinite(position) && position > 0);
 
+const top10 = validPositions.filter(position => position <= 10).length;
+const top30 = validPositions.filter(position => position <= 30).length;
+const top100 = validPositions.filter(position => position <= 100).length;
+
+const average = validPositions.length
+  ? (validPositions.reduce((sum, position) => sum + position, 0) / validPositions.length).toFixed(1)
+  : "—";
+
+document.getElementById("positionsTop10").textContent = top10;
+document.getElementById("positionsTop30").textContent = top30;
+document.getElementById("positionsTop100").textContent = top100;
+document.getElementById("positionsAverage").textContent = average;
     if (!items.length) {
       tbody.innerHTML = '<tr><td colspan="8">Нет данных за выбранный период</td></tr>';
     }
