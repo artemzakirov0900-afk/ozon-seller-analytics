@@ -191,7 +191,7 @@ th{color:#8490a2;font-weight:500}
     </table>
   </div>
 </section>
-</div>
+
 <section class="page" id="search">
 <div style="margin:15px 0">
   <label for="searchQueryFilter">Поиск по запросу:</label>
@@ -1142,7 +1142,7 @@ function sortPositionsRows() {
     }) + " ₽";
 
   try {
-    const period = document.getElementById("period").value || "30";
+    const period = document.getElementById("period")?.value || "30";
 
     const response = await fetch(
       "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/product-queries-test?period=" + period
