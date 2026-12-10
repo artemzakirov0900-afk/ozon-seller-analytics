@@ -248,8 +248,20 @@ th{color:#8490a2;font-weight:500}
     </div>
 
     <p id="positionsStatus">Загрузка данных...</p>
+<p id="positionsStatus">Загрузка данных...</p>
 
-        <div style="width:100%;overflow-x:auto">
+<div style="margin:12px 0">
+  <input
+    type="text"
+    id="positionsSearch"
+    placeholder="Поиск по поисковым запросам..."
+    oninput="filterPositionsRows()"
+    style="width:100%;padding:12px;box-sizing:border-box"
+  >
+</div>
+
+<div style="width:100%;overflow-x:auto">
+        
       <table>
         <thead>
   <tr>
@@ -851,6 +863,21 @@ async function loadPositions(period = 30) {
     status.textContent = "Ошибка загрузки позиций: " + error.message;
     tbody.innerHTML = '<tr><td colspan="8">Не удалось загрузить данные</td></tr>';
   }
+}
+ function filterPositionsRows() {
+  const search = document
+    .getElementById("positionsSearch")
+    .value.toLowerCase()
+    .trim();
+
+  const rows = document.querySelectorAll(
+    "#positionsTableBody tr"
+  );
+
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(search) ? "" : "none";
+  });
 }
  async function loadSearch() {
   const status = document.getElementById("searchStatus");
