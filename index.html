@@ -155,19 +155,42 @@ th{color:#8490a2;font-weight:500}
 
 <section class="page" id="sales"><div class="card"><h2>Аналитика продаж</h2><div class="grid"><div><div class="metric">328</div>Заказы</div><div><div class="metric">₽486 250</div>Выручка</div><div><div class="metric">12</div>Возвраты</div><div><div class="metric">8</div>Отмены</div></div><p class="note">Здесь появятся динамика заказов, выручки и средний чек по дням.</p></div></section>
 
-<section class="page" id="traffic"><div class="card"><h2>Трафик и конверсии</h2><table><tr><th>Показатель</th><th>Значение</th></tr><tr><td>Просмотры карточек</td><td>24 680</td></tr><tr><td>Добавления в корзину</td><td>2 146</td></tr><tr><td>Заказы</td><td>328</td></tr><tr><td>Конверсия в заказ</td><td>1,33%</td></tr></table></div></section>
-
-<section class="page" id="search">
+<section class="page" id="traffic">
   <div class="card">
-    <h2>Поисковые запросы Ozon</h2>
-   <div style="margin:15px 0">
-  <label for="searchProductFilter">Фильтр по товару:</label>
-  <select id="searchProductFilter" onchange="loadSearch()">
-    <option value="all">Все товары</option>
-    <option value="2194220199">Дарсонваль</option>
-    <option value="2197321113">Флоссеры</option>
-    <option value="4416694043">Насадка</option>
-  </select>
+    <h2>Трафик и конверсии</h2>
+
+    <p id="trafficStatus">Загрузка данных...</p>
+    <p id="trafficDates"></p>
+
+    <h3>Заказано на сумму</h3>
+    <div id="trafficRevenue" style="font-size:26px;font-weight:bold">
+      —
+    </div>
+
+    <h3>Основные показатели</h3>
+    <table>
+      <tr><th>Показатель</th><th>Значение</th></tr>
+      <tr><td>Показы всего</td><td id="trafficImpressions">—</td></tr>
+      <tr><td>Показы в поиске и каталоге</td><td id="trafficSearchImpressions">—</td></tr>
+      <tr><td>Посещения карточек</td><td id="trafficCardViews">—</td></tr>
+      <tr><td>Добавления в корзину всего</td><td id="trafficCarts">—</td></tr>
+      <tr><td>Добавления из поиска</td><td id="trafficSearchCart">—</td></tr>
+      <tr><td>Добавления из карточки</td><td id="trafficCardCart">—</td></tr>
+      <tr><td>Заказано товаров</td><td id="trafficOrders">—</td></tr>
+      <tr><td>Доставлено товаров</td><td id="trafficDelivered">—</td></tr>
+      <tr><td>Выкуплено товаров</td><td id="trafficPurchased">—</td></tr>
+    </table>
+
+    <h3>Конверсии</h3>
+    <table>
+      <tr><th>Показатель</th><th>Значение</th></tr>
+      <tr><td>Из показа в заказ</td><td id="trafficConversionViewOrder">—</td></tr>
+      <tr><td>Из поиска в корзину</td><td id="trafficConversionSearchCart">—</td></tr>
+      <tr><td>Из карточки в корзину</td><td id="trafficConversionCardCart">—</td></tr>
+      <tr><td>Из корзины в заказ</td><td id="trafficConversionCartOrder">—</td></tr>
+    </table>
+  </div>
+</section>
 </div>
 
 <div style="margin:15px 0">
@@ -565,6 +588,9 @@ document.getElementById(button.dataset.page).classList.add("active");
 if (button.dataset.page === "profit") {
   loadProfit();
 }
+ if (button.dataset.page === "traffic") {
+  loadTraffic(document.getElementById("period").value);
+}
  if (button.dataset.page === "home") {
   loadDashboard();
 }
@@ -843,6 +869,84 @@ document.querySelectorAll("#adsCampaigns tr").length;
 }
  
  
+async function loadTraffic(period = 30) {
+  const status = document.getElementById("trafficStatus");
+
+  status.textContent = "Загружаем данные...";
+  
+  try {
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/traffic/report?period=" + period
+    );
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || "Не удалось получить данные");
+    }
+
+    const number = value =>
+      Number(value || 0).toLocaleString("ru-RU");
+
+    const percent = value =>
+      Number(value || 0).toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + "%";
+
+    document.getElementById("trafficDates").textContent =
+      "Период: " + result.dateFrom + " — " + result.dateTo;
+
+    document.getElementById("trafficRevenue").textContent =
+      number(result.revenue) + " ₽";
+
+    document.getElementById("trafficImpressions").textContent =
+      number(result.impressions);
+
+    document.getElementById("trafficSearchImpressions").textContent =
+      number(result.searchImpressions);
+
+    document.getElementById("trafficCardViews").textContent =
+      number(result.cardViews);
+
+    document.getElementById("trafficCarts").textContent =
+      number(result.carts);
+
+    document.getElementById("trafficSearchCart").textContent =
+      number(result.searchCart);
+
+    document.getElementById("trafficCardCart").textContent =
+      number(result.cardCart);
+
+    document.getElementById("trafficOrders").textContent =
+      number(result.orders);
+
+    document.getElementById("trafficDelivered").textContent =
+      number(result.delivered);
+
+    document.getElementById("trafficPurchased").textContent =
+      number(result.purchased);
+
+    document.getElementById("trafficConversionViewOrder").textContent =
+      percent(result.conversionViewOrder);
+
+    document.getElementById("trafficConversionSearchCart").textContent =
+      percent(result.conversionSearchCart);
+
+    document.getElementById("trafficConversionCardCart").textContent =
+      percent(result.conversionCardCart);
+
+    document.getElementById("trafficConversionCartOrder").textContent =
+      percent(result.conversionCartOrder);
+
+    status.textContent =
+      "Данные загружены. Учтены 3 товара.";
+
+  } catch (error) {
+    status.textContent = "Ошибка загрузки трафика: " + error.message;
+  }
+}
+
 async function loadPositions(period = 30) {
   const status = document.getElementById("positionsStatus");
   const tbody = document.getElementById("positionsTableBody");
