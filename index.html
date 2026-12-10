@@ -894,15 +894,27 @@ if (loadingStatus) {
     .value.toLowerCase()
     .trim();
 
+  const selectedProduct = document
+    .getElementById("positionsProductFilter")
+    .value;
+
   const rows = document.querySelectorAll(
     "#positionsTableBody tr"
   );
 
   rows.forEach(row => {
+    const sku = row.cells[1]?.textContent.trim() || "";
     const query = row.cells[2]?.textContent.toLowerCase() || "";
-    row.style.display = query.includes(search) ? "" : "none";
+
+    const matchesProduct =
+      selectedProduct === "all" || sku === selectedProduct;
+
+    const matchesSearch = query.includes(search);
+
+    row.style.display =
+      matchesProduct && matchesSearch ? "" : "none";
   });
- }
+}
 function sortPositionsRows() {
   const tbody = document.getElementById("positionsTableBody");
   const direction = document.getElementById("positionsSort").value;
