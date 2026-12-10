@@ -751,6 +751,11 @@ document.getElementById("period").addEventListener("change", () => {
     loadAdsDailyChart();
   }
 });
+ document.getElementById("period").addEventListener("change", () => {
+  if (document.getElementById("traffic").classList.contains("active")) {
+    loadTraffic(document.getElementById("period").value);
+  }
+});
   const refreshAdsButton = document.getElementById("refreshAds");
 
 refreshAdsButton.addEventListener("click", async () => {
