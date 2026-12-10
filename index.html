@@ -876,6 +876,10 @@ const top10 = validPositions.filter(position => position <= 10).length;
 const top30 = validPositions.filter(position => position <= 30).length;
 const top100 = validPositions.filter(position => position <= 100).length;
 
+console.log("Проверка позиций:", validPositions);
+console.log("Топ-10:", top10);
+console.log("Топ-30:", top30);
+console.log("Топ-100:", top100);
 const average = validPositions.length
   ? (validPositions.reduce((sum, position) => sum + position, 0) / validPositions.length).toFixed(1)
   : "—";
@@ -884,13 +888,8 @@ document.getElementById("positionsTop10").textContent = top10;
 document.getElementById("positionsTop30").textContent = top30;
 document.getElementById("positionsTop100").textContent = top100;
 document.getElementById("positionsAverage").textContent = average;
-    if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="8">Нет данных за выбранный период</td></tr>';
-    }
-
-    items.forEach(item => {
-      const row = document.createElement("tr");
-
+   items.forEach(item => {
+  const row = document.createElement("tr");
       const values = [
         productNames[String(item.sku)] || "Товар",
         item.sku || "—",
