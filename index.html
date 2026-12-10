@@ -965,10 +965,9 @@ const filteredItems = items.filter(item => {
     String(item.sku) === selectedProduct;
 
   const matchesText =
-    String(item.search_query || "")
+    String(item.query || "")
       .toLowerCase()
       .includes(searchText);
-
   return matchesProduct && matchesText;
 });
 const totalUsers = filteredItems.reduce(
