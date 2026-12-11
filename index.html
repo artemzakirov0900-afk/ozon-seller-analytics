@@ -1638,19 +1638,27 @@ status.textContent = "Ежедневные данные получены. Обр
     }
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+const dateTo =
+  today.getUTCFullYear() + "-" +
+  String(today.getUTCMonth() + 1).padStart(2, "0") + "-" +
+  String(today.getUTCDate()).padStart(2, "0");
 
-    const dateTo = today.toISOString().slice(0, 10);
-
-    const dateFromObject = new Date(today);
-    dateFromObject.setDate(
-  dateFromObject.getDate() - Number(profitPeriod) + 1
+const dateFromObject = new Date(
+  Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate()
+  )
 );
 
-    const dateFrom =
-      dateFromObject.getFullYear() + "-" +
-        String(dateFromObject.getMonth() + 1).padStart(2, "0") + "-" +
-        String(dateFromObject.getDate()).padStart(2, "0");
+dateFromObject.setUTCDate(
+  dateFromObject.getUTCDate() - Number(profitPeriod) + 1
+);
+
+const dateFrom =
+  dateFromObject.getUTCFullYear() + "-" +
+  String(dateFromObject.getUTCMonth() + 1).padStart(2, "0") + "-" +
+  String(dateFromObject.getUTCDate()).padStart(2, "0");
 
     const rows = result.data.filter(item =>
       item.report_date >= dateFrom &&
