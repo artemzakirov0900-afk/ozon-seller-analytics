@@ -5,22 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ozon Seller Analytics</title>
-
-<script>
-window.addEventListener("error", function(event) {
-  window.addEventListener("DOMContentLoaded", function() {
-    const box = document.createElement("pre");
-    box.style.cssText =
-      "position:fixed;z-index:999999;top:10px;left:10px;right:10px;" +
-      "background:#fff0f0;color:#b00020;padding:15px;" +
-      "white-space:pre-wrap;";
-    box.textContent =
-      "ОШИБКА JAVASCRIPT:\n" + event.message +
-      "\nСтрока: " + event.lineno;
-    document.body.appendChild(box);
-  });
-});
-</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6fb;color:#17233c;font-family:Arial,sans-serif}
