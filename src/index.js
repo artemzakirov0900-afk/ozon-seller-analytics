@@ -903,6 +903,93 @@ if (!["FBO", "FBS"].includes(type)) continue;
   }, { status: 500 });
 }
     }
+      
+    if (url.pathname === "/api/ozon/stocks") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT
+            product_id,
+            MAX(offer_id) AS offer_id,
+
+            SUM(CASE WHEN warehouse_type = 'FBO'
+              THEN present ELSE 0 END) AS fbo_present,
+
+            SUM(CASE WHEN warehouse_type = 'FBO'
+              THEN reserved ELSE 0 END) AS fbo_reserved,
+
+            SUM(CASE WHEN warehouse_type = 'FBS'
+              THEN present ELSE 0 END) AS fbs_present,
+
+            SUM(CASE WHEN warehouse_type = 'FBS'
+              THEN reserved ELSE 0 END) AS fbs_reserved,
+
+            MAX(synced_at) AS synced_at
+
+          FROM ozon_product_stocks
+          WHERE shop_key = ?
+          GROUP BY product_id
+          ORDER BY product_id
+        `).bind(env.OZON_CLIENT_ID).all();
+
+        const products = (result.results || []).map(item => {
+          const fboPresent = Number(item.fbo_present || 0);
+          const fboReserved = Number(item.fbo_reserved || 0);
+          const fbsPresent = Number(item.fbs_present || 0);
+          const fbsReserved = Number(item.fbs_reserved || 0);
+
+          return {
+            product_id: item.product_id,
+            offer_id: item.offer_id,
+
+            fbo: {
+              present: fboPresent,
+              reserved: fboReserved,
+              free: fboPresent - fboReserved
+            },
+
+            fbs: {
+              present: fbsPresent,
+              reserved: fbsReserved,
+              free: fbsPresent - fbsReserved
+            },
+
+            synced_at: item.synced_at
+          };
+        });
+
+        const totals = products.reduce((sum, item) => {
+          sum.fbo.present += item.fbo.present;
+          sum.fbo.reserved += item.fbo.reserved;
+          sum.fbo.free += item.fbo.free;
+
+          sum.fbs.present += item.fbs.present;
+          sum.fbs.reserved += item.fbs.reserved;
+          sum.fbs.free += item.fbs.free;
+
+          return sum;
+        }, {
+          fbo: { present: 0, reserved: 0, free: 0 },
+          fbs: { present: 0, reserved: 0, free: 0 }
+        });
+
+        return Response.json({
+          ok: true,
+          products_count: products.length,
+          totals,
+          products
+        });
+
+      } catch (error) {
+        console.error("Stocks loading failed:", error);
+
+        return Response.json({
+          ok: false,
+          error: "Stocks loading failed",
+          details: String(error?.message || error)
+        }, { status: 500 });
+      }
+    }
+
         if (url.pathname === "/api/ozon/sales-sync") {
       try {
         await env.DB.prepare(`
