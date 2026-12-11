@@ -1655,10 +1655,14 @@ status.textContent = "Ежедневные данные получены. Обр
       item.report_date <= dateTo
     );
 
-    if (!rows.length) {
-      status.textContent = "Нет данных за выбранный период";
-      return;
-    }
+if (!rows.length) {
+  document.getElementById("summaryRevenue").textContent = "0,00 ₽";
+  document.getElementById("summaryDirectProfit").textContent = "0,00 ₽";
+  document.getElementById("summaryExpenses").textContent = "0,00 ₽";
+  document.getElementById("summaryNetProfit").textContent = "0,00 ₽";
+  status.textContent = "Нет данных за выбранный период";
+  return;
+}
 
     const formatMoney = value =>
       Number(value || 0).toLocaleString("ru-RU", {
