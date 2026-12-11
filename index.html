@@ -661,6 +661,8 @@ document.getElementById(button.dataset.page).classList.add("active");
  document.getElementById("pageTitle").textContent = titles[button.dataset.page];
 if (button.dataset.page === "profit") {
   loadProfit();
+  loadNetProfit();
+}
 }
  if (button.dataset.page === "traffic") {
   loadTraffic(document.getElementById("period").value);
@@ -1615,7 +1617,7 @@ async function loadProfit() {
     status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
-  loadNetProfit();
+  
   
 async function loadNetProfit() {
   const status = document.getElementById("profitSummaryStatus");
