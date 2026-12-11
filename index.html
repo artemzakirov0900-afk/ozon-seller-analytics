@@ -569,8 +569,79 @@ th{color:#8490a2;font-weight:500}
  <section class="page" id="products">
 </section>
 
+
 <section class="page" id="stock">
- </section>
+
+  <div class="card">
+    <h2>📦 Остатки и склад</h2>
+    <p>Контроль запасов, резервов и свободных остатков товаров Ozon.</p>
+    <p class="note" id="stockStatus">Загрузка данных...</p>
+    <button onclick="loadStocks()">↻ Обновить остатки</button>
+  </div>
+
+  <div class="card">
+    <h3>FBO — склад Ozon</h3>
+    <div class="stats-grid">
+      <div>
+        <p>На складе</p>
+        <h2 id="stockFboPresent">—</h2>
+      </div>
+      <div>
+        <p>В резерве</p>
+        <h2 id="stockFboReserved">—</h2>
+      </div>
+      <div>
+        <p>Свободно</p>
+        <h2 id="stockFboFree">—</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>FBS — свой склад</h3>
+    <div class="stats-grid">
+      <div>
+        <p>На складе</p>
+        <h2 id="stockFbsPresent">—</h2>
+      </div>
+      <div>
+        <p>В резерве</p>
+        <h2 id="stockFbsReserved">—</h2>
+      </div>
+      <div>
+        <p>Свободно</p>
+        <h2 id="stockFbsFree">—</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Остатки по товарам</h3>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Артикул</th>
+            <th>FBO на складе</th>
+            <th>Резерв</th>
+            <th>Свободно</th>
+            <th>FBS на складе</th>
+            <th>Резерв</th>
+            <th>Свободно</th>
+          </tr>
+        </thead>
+        <tbody id="stockTableBody">
+          <tr>
+            <td colspan="7">Загрузка данных...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" id="stockUpdated"></p>
+  </div>
+
+</section>
+
 <section class="page" id="ai"><div class="card"><h2>✦ AI-аналитик</h2><p>В будущем AI-аналитик сможет находить товары с падающими продажами, выявлять лишние рекламные расходы и прогнозировать остатки.</p><p class="note">Для работы AI-аналитика подключим модель и реальные данные магазина.</p></div></section>
 
 <section class="page" id="settings"><div class="card"><h2>Настройки</h2><p>Подключение Ozon Seller API</p><p>Управление магазинами</p><p>Профиль пользователя</p><p>Тариф и подписка</p><p class="note">Ключи API будем хранить только на сервере, не в браузере.</p></div></section>
@@ -739,8 +810,107 @@ status.textContent =
   }
 }
 
-const adsButton = document.querySelector('[data-page="ads"]');
+async function loadStocks() {
+  const status = document.getElementById("stockStatus");
+  const tbody = document.getElementById("stockTableBody");
+  const updated = document.getElementById("stockUpdated");
 
+  status.textContent = "Загружаем остатки...";
+  tbody.innerHTML = "";
+
+  const number = value =>
+    Number(value || 0).toLocaleString("ru-RU");
+
+  try {
+    const response = await fetch(
+      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/stocks"
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!data.ok) {
+      throw new Error(data.error || "Ошибка загрузки");
+    }
+
+    const totals = data.totals;
+
+    document.getElementById("stockFboPresent").textContent =
+      number(totals.fbo.present);
+
+    document.getElementById("stockFboReserved").textContent =
+      number(totals.fbo.reserved);
+
+    document.getElementById("stockFboFree").textContent =
+      number(totals.fbo.free);
+
+    document.getElementById("stockFbsPresent").textContent =
+      number(totals.fbs.present);
+
+    document.getElementById("stockFbsReserved").textContent =
+      number(totals.fbs.reserved);
+
+    document.getElementById("stockFbsFree").textContent =
+      number(totals.fbs.free);
+
+    const products = data.products || [];
+
+    products.forEach(product => {
+      const row = document.createElement("tr");
+
+      const values = [
+        product.offer_id || product.product_id || "—",
+        number(product.fbo.present),
+        number(product.fbo.reserved),
+        number(product.fbo.free),
+        number(product.fbs.present),
+        number(product.fbs.reserved),
+        number(product.fbs.free)
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    if (!products.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="7">Товары не найдены</td></tr>';
+    }
+
+    status.textContent =
+      "Загружено товаров: " + products.length;
+
+    const lastSync = products.length
+      ? products[0].synced_at
+      : "";
+
+    updated.textContent = lastSync
+      ? "Последнее обновление: " + lastSync
+      : "Дата обновления отсутствует";
+
+  } catch (error) {
+    status.textContent =
+      "Ошибка загрузки остатков: " + error.message;
+
+    tbody.innerHTML =
+      '<tr><td colspan="7">Не удалось загрузить данные</td></tr>';
+  }
+}
+
+const adsButton = document.querySelector('[data-page="ads"]');
+const stockButton = document.querySelector('[data-page="stock"]');
+
+if (stockButton) {
+  stockButton.addEventListener("click", loadStocks);
+}
 adsButton.addEventListener("click", loadAds);
 adsButton.addEventListener("click", loadAdsDailyChart);
 
