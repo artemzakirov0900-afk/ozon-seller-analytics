@@ -1521,10 +1521,13 @@ async function getProfitSummary() {
     return profitSummaryCache;
   }
 
-  if (!profitSummaryCachePromise) {
-    profitSummaryCachePromise = fetch(
-      "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary"
-    )
+  profitSummaryCachePromise = fetch(
+  "https://ozon-seller-analytics.artem-zakirov-0900.workers.dev/api/ozon/profit-summary",
+  {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000)
+  }
+)
       .then(response => response.json())
       .then(result => {
         if (!result.success || !Array.isArray(result.data)) {
