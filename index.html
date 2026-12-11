@@ -621,13 +621,16 @@ th{color:#8490a2;font-weight:500}
       <table>
         <thead>
           <tr>
-            <th>Артикул</th>
-            <th>FBO на складе</th>
-            <th>Резерв</th>
-            <th>Свободно</th>
-            <th>FBS на складе</th>
-            <th>Резерв</th>
-            <th>Свободно</th>
+  <th>Название товара</th>
+  <th>Артикул</th>
+  <th>FBO на складе</th>
+  <th>Резерв</th>
+  <th>Свободно</th>
+  <th>FBS на складе</th>
+  <th>Резерв</th>
+  <th>Свободно</th>
+  <th>Всего на складе</th>
+  <th>Всего свободно</th>
           </tr>
         </thead>
         <tbody id="stockTableBody">
@@ -859,26 +862,35 @@ async function loadStocks() {
     const products = data.products || [];
 
     products.forEach(product => {
-      const row = document.createElement("tr");
+  const row = document.createElement("tr");
 
-      const values = [
-        product.offer_id || product.product_id || "—",
-        number(product.fbo.present),
-        number(product.fbo.reserved),
-        number(product.fbo.free),
-        number(product.fbs.present),
-        number(product.fbs.reserved),
-        number(product.fbs.free)
-      ];
+  const totalPresent =
+    product.fbo.present + product.fbs.present;
 
-      values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
+  const totalFree =
+    product.fbo.free + product.fbs.free;
 
-      tbody.appendChild(row);
-    });
+  const values = [
+    product.name || "Название не указано",
+    product.offer_id || product.product_id || "—",
+    number(product.fbo.present),
+    number(product.fbo.reserved),
+    number(product.fbo.free),
+    number(product.fbs.present),
+    number(product.fbs.reserved),
+    number(product.fbs.free),
+    number(totalPresent),
+    number(totalFree)
+  ];
+
+  values.forEach(value => {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+  });
+
+  tbody.appendChild(row);
+});
 
     if (!products.length) {
       tbody.innerHTML =
