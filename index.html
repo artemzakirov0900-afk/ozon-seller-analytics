@@ -1,6 +1,44 @@
 
 <!DOCTYPE html>
 <html lang="ru">
+ 
+<script>
+window.addEventListener("error", function(event) {
+  const showError = function() {
+    let box = document.getElementById("js-error-box");
+
+    if (!box) {
+      box = document.createElement("pre");
+      box.id = "js-error-box";
+      box.style.cssText =
+        "position:fixed;z-index:999999;top:10px;left:10px;right:10px;" +
+        "background:#fff0f0;color:#b00020;padding:15px;" +
+        "border:2px solid red;white-space:pre-wrap;font-size:14px;";
+      document.body.appendChild(box);
+    }
+
+    box.textContent +=
+      "ОШИБКА JAVASCRIPT:\n" +
+      event.message + "\nСтрока: " + event.lineno +
+      "\nФайл: " + event.filename + "\n\n";
+  };
+
+  if (document.body) showError();
+  else document.addEventListener("DOMContentLoaded", showError);
+});
+
+window.addEventListener("unhandledrejection", function(event) {
+  document.addEventListener("DOMContentLoaded", function() {
+    const box = document.createElement("pre");
+    box.style.cssText =
+      "position:fixed;z-index:999999;top:10px;left:10px;right:10px;" +
+      "background:#fff0f0;color:#b00020;padding:15px;white-space:pre-wrap;";
+    box.textContent = "ОШИБКА ЗАГРУЗКИ:\n" + event.reason;
+    document.body.appendChild(box);
+  });
+});
+</script>
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
