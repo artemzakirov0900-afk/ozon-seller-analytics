@@ -1628,7 +1628,7 @@ async function loadNetProfit() {
     tbody.innerHTML = "";
 
     const result = await getProfitSummary();
-
+status.textContent = "Ежедневные данные получены. Обрабатываем...";
     if (!result.success || !Array.isArray(result.data)) {
       throw new Error(result.error || "Нет ежедневных данных");
     }
