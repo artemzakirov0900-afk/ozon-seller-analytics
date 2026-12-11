@@ -1643,17 +1643,36 @@ const dateTo =
   String(today.getUTCMonth() + 1).padStart(2, "0") + "-" +
   String(today.getUTCDate()).padStart(2, "0");
 
-const dateFromObject = new Date(
-  Date.UTC(
-    today.getUTCFullYear(),
-    today.getUTCMonth(),
-    today.getUTCDate()
-  )
-);
 
-dateFromObject.setUTCDate(
-  dateFromObject.getUTCDate() - Number(profitPeriod) + 1
-);
+let dateFromObject;
+
+if (productProfitPeriod === "month") {
+  dateFromObject = new Date(
+    Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      1
+    )
+  );
+} else {
+  dateFromObject = new Date(
+    Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      today.getUTCDate()
+    )
+  );
+
+  dateFromObject.setUTCDate(
+    dateFromObject.getUTCDate() - Number(profitPeriod) + 1
+  );
+}
+
+const dateFrom =
+  dateFromObject.getUTCFullYear() + "-" +
+  String(dateFromObject.getUTCMonth() + 1).padStart(2, "0") + "-" +
+  String(dateFromObject.getUTCDate()).padStart(2, "0");
+
 
 const dateFrom =
   dateFromObject.getUTCFullYear() + "-" +
