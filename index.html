@@ -1615,7 +1615,7 @@ async function loadProfit() {
     status.textContent = "Ошибка загрузки: " + error.message;
   }
 }
-
+  loadNetProfit();
   
 async function loadNetProfit() {
   const status = document.getElementById("profitSummaryStatus");
