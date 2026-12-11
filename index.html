@@ -1547,11 +1547,7 @@ async function getProfitSummary() {
 let productProfitPeriod = "30";
 
 function changeProductProfitPeriod(period) {
-  productProfitPeriod = period;
-  loadProfit();
-}
-
-function changeProductProfitPeriod(period) {
+ productProfitPeriod = period;
   if (period === "month") {
     const now = new Date();
     profitPeriod = now.getDate();
