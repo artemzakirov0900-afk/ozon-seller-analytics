@@ -1551,10 +1551,16 @@ function changeProductProfitPeriod(period) {
   loadProfit();
 }
 
-function changeProfitPeriod(period) {
-  profitPeriod = Number(period);
-  loadProfitChart();
-  loadProfitComparison();
+function changeProductProfitPeriod(period) {
+  if (period === "month") {
+    const now = new Date();
+    profitPeriod = now.getDate();
+  } else {
+    profitPeriod = Number(period);
+  }
+
+  loadAllProfit();
+  loadProfit();
 }
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
