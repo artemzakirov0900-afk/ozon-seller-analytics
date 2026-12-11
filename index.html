@@ -1719,7 +1719,13 @@ if (!rows.length) {
   }
 }
 
-
+async function loadAllProfit() {
+  await Promise.all([
+    loadNetProfit(),
+    loadProfitChart(),
+    loadProfitComparison()
+  ]);
+}
 async function loadFinance() {
   const status = document.getElementById("financeStatus");
   const tbody = document.querySelector("#financeTable tbody");
