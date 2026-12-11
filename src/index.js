@@ -907,29 +907,35 @@ if (!["FBO", "FBS"].includes(type)) continue;
     if (url.pathname === "/api/ozon/stocks") {
       try {
         const result = await env.DB.prepare(`
-          SELECT
-            product_id,
-            MAX(offer_id) AS offer_id,
+  SELECT
+    s.product_id,
+    MAX(s.offer_id) AS offer_id,
+    MAX(d.name) AS name,
 
-            SUM(CASE WHEN warehouse_type = 'FBO'
-              THEN present ELSE 0 END) AS fbo_present,
+    SUM(CASE WHEN s.warehouse_type = 'FBO'
+      THEN s.present ELSE 0 END) AS fbo_present,
 
-            SUM(CASE WHEN warehouse_type = 'FBO'
-              THEN reserved ELSE 0 END) AS fbo_reserved,
+    SUM(CASE WHEN s.warehouse_type = 'FBO'
+      THEN s.reserved ELSE 0 END) AS fbo_reserved,
 
-            SUM(CASE WHEN warehouse_type = 'FBS'
-              THEN present ELSE 0 END) AS fbs_present,
+    SUM(CASE WHEN s.warehouse_type = 'FBS'
+      THEN s.present ELSE 0 END) AS fbs_present,
 
-            SUM(CASE WHEN warehouse_type = 'FBS'
-              THEN reserved ELSE 0 END) AS fbs_reserved,
+    SUM(CASE WHEN s.warehouse_type = 'FBS'
+      THEN s.reserved ELSE 0 END) AS fbs_reserved,
 
-            MAX(synced_at) AS synced_at
+    MAX(s.synced_at) AS synced_at
 
-          FROM ozon_product_stocks
-          WHERE shop_key = ?
-          GROUP BY product_id
-          ORDER BY product_id
-        `).bind(env.OZON_CLIENT_ID).all();
+  FROM ozon_product_stocks s
+
+  LEFT JOIN ozon_product_details d
+    ON d.shop_key = s.shop_key
+    AND d.product_id = s.product_id
+
+  WHERE s.shop_key = ?
+  GROUP BY s.product_id
+  ORDER BY s.product_id
+`).bind(env.OZON_CLIENT_ID).all();
 
         const products = (result.results || []).map(item => {
           const fboPresent = Number(item.fbo_present || 0);
@@ -940,7 +946,8 @@ if (!["FBO", "FBS"].includes(type)) continue;
           return {
             product_id: item.product_id,
             offer_id: item.offer_id,
-
+name: item.name || "Название не указано",
+           
             fbo: {
               present: fboPresent,
               reserved: fboReserved,
