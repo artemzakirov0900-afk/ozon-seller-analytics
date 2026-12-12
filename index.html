@@ -1624,10 +1624,23 @@ async function loadProfit() {
     data.products.forEach(product => {
       const row = document.createElement("tr");
 
-      const numericValues = [
-  null,
-  null,
-  null,
+      const values = [
+  product.product_name,
+  product.sku,
+  product.units,
+  formatMoney(product.sale_price),
+  formatMoney(product.commission),
+  formatMoney(product.bonus),
+  formatMoney(product.coinvestment),
+  formatMoney(product.delivery),
+  formatMoney(product.total_cost),
+  formatMoney(product.item_expenses),
+  formatMoney(product.linked_non_item_expenses),
+  formatMoney(product.result_after_allocated_expenses)
+];
+
+const numericValues = [
+  null, null, null,
   product.sale_price,
   product.commission,
   product.bonus,
@@ -1658,11 +1671,7 @@ values.forEach((value, index) => {
   row.appendChild(cell);
 });
 
-      values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
+tbody.appendChild(row);
 
       tbody.appendChild(row);
     });
