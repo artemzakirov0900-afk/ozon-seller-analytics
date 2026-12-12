@@ -1673,12 +1673,6 @@ const dateFrom =
   String(dateFromObject.getUTCMonth() + 1).padStart(2, "0") + "-" +
   String(dateFromObject.getUTCDate()).padStart(2, "0");
 
-
-const dateFrom =
-  dateFromObject.getUTCFullYear() + "-" +
-  String(dateFromObject.getUTCMonth() + 1).padStart(2, "0") + "-" +
-  String(dateFromObject.getUTCDate()).padStart(2, "0");
-
     const rows = result.data.filter(item =>
       item.report_date >= dateFrom &&
       item.report_date <= dateTo
