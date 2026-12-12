@@ -1546,8 +1546,10 @@ async function getProfitSummary() {
 }
 let productProfitPeriod = "30";
 
+
 function changeProductProfitPeriod(period) {
- productProfitPeriod = period;
+  productProfitPeriod = period;
+
   if (period === "month") {
     const now = new Date();
     profitPeriod = now.getDate();
@@ -1555,10 +1557,22 @@ function changeProductProfitPeriod(period) {
     profitPeriod = Number(period);
   }
 
+  // Сбрасываем кэш ежедневной прибыли
+  profitSummaryCache = null;
+  profitSummaryCachePromise = null;
+
+  // Обновляем все разделы прибыли
   loadAllProfit();
-loadProfit();
-console.log("Выбран период:", productProfitPeriod, "Дней:", profitPeriod);
+  loadProfit();
+
+  console.log(
+    "Выбран период:",
+    productProfitPeriod,
+    "Дней:",
+    profitPeriod
+  );
 }
+
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
   const tbody = document.querySelector("#profitTable tbody");
