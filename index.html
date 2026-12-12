@@ -1556,7 +1556,8 @@ function changeProductProfitPeriod(period) {
   }
 
   loadAllProfit();
-  loadProfit();
+loadProfit();
+console.log("Выбран период:", productProfitPeriod, "Дней:", profitPeriod);
 }
 async function loadProfit() {
   const status = document.getElementById("profitStatus");
