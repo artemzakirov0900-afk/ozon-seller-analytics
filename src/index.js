@@ -273,160 +273,75 @@ item_expenses AS (
                 c.cost_price AS unit_cost,
 
         ROUND(
-          SUM(
-  CASE
-    WHEN f.sale_price > 0 THEN f.quantity
-    WHEN f.sale_price < 0 THEN -f.quantity
-    ELSE 0
-  END
-)
-        ) AS total_cost,
+  (
+    SUM(
+      CASE
+        WHEN f.sale_price > 0 THEN f.quantity
+        WHEN f.sale_price < 0 THEN -f.quantity
+        ELSE 0
+      END
+    ) + COALESCE(mp.units, 0)
+  ) * c.cost_price,
+  2
+) AS total_cost,
 
-        ROUND(
-          SUM(
-            COALESCE(f.sale_price, 0) +
-            COALESCE(f.sale_commission, 0) +
-            COALESCE(f.bonus, 0) +
-            COALESCE(f.coinvestment, 0) +
-            COALESCE(f.delivery_total, 0)
-          ) +
-          COALESCE(mp.sale_price, 0) +
-          COALESCE(mp.commission, 0) +
-          COALESCE(mp.bonus, 0) +
-          COALESCE(mp.coinvestment, 0) +
-          COALESCE(mp.delivery, 0) -
-          SUM(
-  CASE
-    WHEN f.sale_price > 0 THEN f.quantity
-    WHEN f.sale_price < 0 THEN -f.quantity
-    ELSE 0
-  END
-)
-        ) AS result_after_cost,
+   ROUND(
+  SUM(
+    COALESCE(f.sale_price, 0) +
+    COALESCE(f.sale_commission, 0) +
+    COALESCE(f.bonus, 0) +
+    COALESCE(f.coinvestment, 0) +
+    COALESCE(f.delivery_total, 0)
+  ) +
+  COALESCE(mp.sale_price, 0) +
+  COALESCE(mp.commission, 0) +
+  COALESCE(mp.bonus, 0) +
+  COALESCE(mp.coinvestment, 0) +
+  COALESCE(mp.delivery, 0) -
+  (
+    SUM(
+      CASE
+        WHEN f.sale_price > 0 THEN f.quantity
+        WHEN f.sale_price < 0 THEN -f.quantity
+        ELSE 0
+      END
+    ) + COALESCE(mp.units, 0)
+  ) * c.cost_price,
+  2
+) AS result_after_cost,     
 
         ROUND(COALESCE(ni.linked_expenses, 0), 2)
           AS linked_non_item_expenses,
 ROUND(COALESCE(ie.item_expenses, 0), 2)
   AS item_expenses,
                 ROUND(
-          SUM(
-            COALESCE(f.sale_price, 0) +
-            COALESCE(f.sale_commission, 0) +
-            COALESCE(f.bonus, 0) +
-            COALESCE(f.coinvestment, 0) +
-            COALESCE(f.delivery_total, 0)
-          ) +
-          COALESCE(mp.sale_price, 0) +
-          COALESCE(mp.commission, 0) +
-          COALESCE(mp.bonus, 0) +
-          COALESCE(mp.coinvestment, 0) +
-          COALESCE(mp.delivery, 0) -
-                  SUM(
-          CASE
-            WHEN f.sale_price > 0 THEN f.quantity
-            WHEN f.sale_price < 0 THEN -f.quantity
-            ELSE 0
-          END
-        ) AS units,
+  SUM(
+    COALESCE(f.sale_price, 0) +
+    COALESCE(f.sale_commission, 0) +
+    COALESCE(f.bonus, 0) +
+    COALESCE(f.coinvestment, 0) +
+    COALESCE(f.delivery_total, 0)
+  ) +
+  COALESCE(mp.sale_price, 0) +
+  COALESCE(mp.commission, 0) +
+  COALESCE(mp.bonus, 0) +
+  COALESCE(mp.coinvestment, 0) +
+  COALESCE(mp.delivery, 0) -
+  (
+    SUM(
+      CASE
+        WHEN f.sale_price > 0 THEN f.quantity
+        WHEN f.sale_price < 0 THEN -f.quantity
+        ELSE 0
+      END
+    ) + COALESCE(mp.units, 0)
+  ) * c.cost_price +
+  COALESCE(ie.item_expenses, 0) +
+  COALESCE(ni.linked_expenses, 0),
+  2
+) AS result_after_allocated_expenses
 
-        ROUND(
-          SUM(COALESCE(f.sale_price, 0)) +
-          COALESCE(mp.sale_price, 0), 2
-        ) AS sale_price,
-
-        ROUND(
-          SUM(COALESCE(f.sale_commission, 0)) +
-          COALESCE(mp.commission, 0), 2
-        ) AS commission,
-
-        ROUND(
-          SUM(COALESCE(f.bonus, 0)) +
-          COALESCE(mp.bonus, 0), 2
-        ) AS bonus,
-
-        ROUND(
-          SUM(COALESCE(f.coinvestment, 0)) +
-          COALESCE(mp.coinvestment, 0), 2
-        ) AS coinvestment,
-
-        ROUND(
-          SUM(COALESCE(f.delivery_total, 0)) +
-          COALESCE(mp.delivery, 0), 2
-        ) AS delivery,
-
-        c.cost_price AS unit_cost,
-
-        ROUND(
-          (
-            SUM(
-              CASE
-                WHEN f.sale_price > 0 THEN f.quantity
-                WHEN f.sale_price < 0 THEN -f.quantity
-                ELSE 0
-              END
-            ) + COALESCE(mp.units, 0)
-          ) * c.cost_price, 2
-        ) AS total_cost,
-
-        ROUND(
-          SUM(
-            COALESCE(f.sale_price, 0) +
-            COALESCE(f.sale_commission, 0) +
-            COALESCE(f.bonus, 0) +
-            COALESCE(f.coinvestment, 0) +
-            COALESCE(f.delivery_total, 0)
-          ) +
-          COALESCE(mp.sale_price, 0) +
-          COALESCE(mp.commission, 0) +
-          COALESCE(mp.bonus, 0) +
-          COALESCE(mp.coinvestment, 0) +
-          COALESCE(mp.delivery, 0) -
-          (
-            SUM(
-              CASE
-                WHEN f.sale_price > 0 THEN f.quantity
-                WHEN f.sale_price < 0 THEN -f.quantity
-                ELSE 0
-              END
-            ) + COALESCE(mp.units, 0)
-          ) * c.cost_price,
-          2
-        ) AS result_after_cost,
-
-        ROUND(COALESCE(ni.linked_expenses, 0), 2)
-          AS linked_non_item_expenses,
-
-        ROUND(COALESCE(ie.item_expenses, 0), 2)
-          AS item_expenses,
-
-        ROUND(
-          SUM(
-            COALESCE(f.sale_price, 0) +
-            COALESCE(f.sale_commission, 0) +
-            COALESCE(f.bonus, 0) +
-            COALESCE(f.coinvestment, 0) +
-            COALESCE(f.delivery_total, 0)
-          ) +
-          COALESCE(mp.sale_price, 0) +
-          COALESCE(mp.commission, 0) +
-          COALESCE(mp.bonus, 0) +
-          COALESCE(mp.coinvestment, 0) +
-          COALESCE(mp.delivery, 0) -
-          (
-            SUM(
-              CASE
-                WHEN f.sale_price > 0 THEN f.quantity
-                WHEN f.sale_price < 0 THEN -f.quantity
-                ELSE 0
-              END
-            ) + COALESCE(mp.units, 0)
-          ) * c.cost_price +
-          COALESCE(ie.item_expenses, 0) +
-          COALESCE(ni.linked_expenses, 0),
-          2
-        ) AS result_after_allocated_expenses
-
-      FROM ozon_finance_details f
+FROM ozon_finance_details f
 
       JOIN product_costs c
         ON c.shop_key = f.shop_key
