@@ -141,18 +141,28 @@ item_expenses AS (
           CAST(json_extract(p.value, '$.sku') AS TEXT) AS sku,
 
           SUM(
-            CASE
-              WHEN COALESCE(
-                CAST(json_extract(
-                  p.value, '$.commission.sale_price.amount'
-                ) AS REAL), 0
-              ) != 0
-              THEN COALESCE(
-                CAST(json_extract(p.value, '$.quantity') AS REAL), 1
-              )
-              ELSE 0
-            END
-          ) AS units,
+  CASE
+    WHEN COALESCE(
+      CAST(json_extract(
+        p.value, '$.commission.sale_price.amount'
+      ) AS REAL), 0
+    ) > 0
+    THEN COALESCE(
+      CAST(json_extract(p.value, '$.quantity') AS REAL), 1
+    )
+
+    WHEN COALESCE(
+      CAST(json_extract(
+        p.value, '$.commission.sale_price.amount'
+      ) AS REAL), 0
+    ) < 0
+    THEN -COALESCE(
+      CAST(json_extract(p.value, '$.quantity') AS REAL), 1
+    )
+
+    ELSE 0
+  END
+) AS units,
 
           SUM(COALESCE(
             CAST(json_extract(
