@@ -73,6 +73,47 @@ th{color:#8490a2;font-weight:500}
 .note{font-size:12px;color:#8994a5;margin-top:12px}
 @media(max-width:1000px){.layout{display:block}aside{width:100%;padding:8px;border-right:0;border-bottom:1px solid #e5eaf2}nav{display:flex;overflow-x:auto}nav button{white-space:nowrap;width:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}main{padding:16px}}
 @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:20px}.card{padding:13px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:20px}.card{padding:13px}}
+/* Оформление таблицы прибыли */
+#profitTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+#profitTable th {
+  background: #eaf2ff;
+  color: #174b8a;
+  font-weight: 700;
+  padding: 12px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 2px solid #cbdcf5;
+}
+
+#profitTable td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #e8edf4;
+  white-space: nowrap;
+}
+
+#profitTable tbody tr:hover {
+  background: #f5f8fd;
+}
+
+#profitTable th:first-child,
+#profitTable td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+}
+
+#profitTable th:first-child {
+  background: #eaf2ff;
+  z-index: 3;
+}
 </style>
 </head>
 <body>
