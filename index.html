@@ -802,11 +802,30 @@ filteredCampaigns.forEach(campaign => {
     number(carts)
   ];
 
-  values.forEach(value => {
-    const cell = document.createElement("td");
-    cell.textContent = value;
-    row.appendChild(cell);
-  });
+  values.forEach((value, index) => {
+  const cell = document.createElement("td");
+  cell.textContent = value;
+
+  // Цветовое выделение финансовых показателей
+  if (index >= 3) {
+    const number = Number(
+      String(value)
+        .replace(/\s/g, "")
+        .replace("₽", "")
+        .replace(",", ".")
+    );
+
+    if (number > 0) {
+      cell.style.color = "#16a34a";
+      cell.style.fontWeight = "600";
+    } else if (number < 0) {
+      cell.style.color = "#dc2626";
+      cell.style.fontWeight = "600";
+    }
+  }
+
+  row.appendChild(cell);
+});
 
   tbody.appendChild(row);
 });
