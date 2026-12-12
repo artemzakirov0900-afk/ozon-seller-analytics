@@ -543,20 +543,24 @@ th{color:#8490a2;font-weight:500}
 </div>
     <div style="overflow-x:auto">
       <table id="profitTable">
-        <thead>
-          <tr>
-            <th>Товар</th>
-            <th>SKU</th>
-            <th>Продано</th>
-            <th>Выручка</th>
-            <th>Комиссия</th>
-            <th>Логистика</th>
-            <th>Себестоимость</th>
-            <th>Результат после расходов</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+  <thead>
+    <tr>
+      <th>Товар</th>
+      <th>SKU</th>
+      <th>Продано</th>
+      <th>Выручка</th>
+      <th>Комиссия</th>
+      <th>Бонусы</th>
+      <th>Коинвестирование</th>
+      <th>Логистика</th>
+      <th>Себестоимость</th>
+      <th>Услуги Ozon</th>
+      <th>Распределённые расходы</th>
+      <th>Результат после расходов</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
     </div>
 
     <div class="note">
@@ -1602,15 +1606,19 @@ async function loadProfit() {
       const row = document.createElement("tr");
 
       const values = [
-        product.product_name,
-        product.sku,
-        product.units,
-        formatMoney(product.sale_price),
-        formatMoney(product.commission),
-        formatMoney(product.delivery),
-        formatMoney(product.total_cost),
-        formatMoney(product.result_after_allocated_expenses)
-      ];
+  product.product_name,
+  product.sku,
+  product.units,
+  formatMoney(product.sale_price),
+  formatMoney(product.commission),
+  formatMoney(product.bonus),
+  formatMoney(product.coinvestment),
+  formatMoney(product.delivery),
+  formatMoney(product.total_cost),
+  formatMoney(product.item_expenses),
+  formatMoney(product.linked_non_item_expenses),
+  formatMoney(product.result_after_allocated_expenses)
+];
 
       values.forEach(value => {
         const cell = document.createElement("td");
