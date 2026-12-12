@@ -235,13 +235,15 @@ item_expenses AS (
           'Название не найдено'
         ) AS product_name,
 
-        SUM(
-  CASE
-    WHEN f.sale_price > 0 THEN f.quantity
-    WHEN f.sale_price < 0 THEN -f.quantity
-    ELSE 0
-  END
-)
+        (
+  SUM(
+    CASE
+      WHEN f.sale_price > 0 THEN f.quantity
+      WHEN f.sale_price < 0 THEN -f.quantity
+      ELSE 0
+    END
+  ) + COALESCE(mp.units, 0)
+) AS units,
 
         ROUND(
   SUM(COALESCE(f.sale_price, 0)) +
